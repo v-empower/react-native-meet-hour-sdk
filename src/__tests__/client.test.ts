@@ -13,29 +13,6 @@ import { fakeTransport } from '../test-helpers/fakeTransport';
 const ok = (data: object = { success: true }) => ({ data, status: 200 });
 
 describe('MeetHourClient', () => {
-  it('sends presentation_mode / share_audio / share_video only when set', async () => {
-    const transport = fakeTransport(ok());
-    const client = new MeetHourClient({ accessToken: 'tok', transport });
-
-    await client.meetings.editMeeting({
-      meeting_id: 'MH1',
-      meeting_date: '24-12-2026',
-      meeting_time: '10:00',
-      meeting_meridiem: 'AM',
-      duration_hr: 1,
-      duration_min: 0,
-      timezone: 'UTC',
-      share_audio: 0,
-      share_video: null,
-    });
-
-    const body = transport.calls[0].body as Record<string, unknown>;
-
-    expect(body.share_audio).toBe(0);
-    expect('presentation_mode' in body).toBe(false);
-    expect('share_video' in body).toBe(false);
-  });
-
   it('TC01 builds versioned URLs with Bearer token and JSON headers', async () => {
     const transport = fakeTransport(ok());
     const client = new MeetHourClient({ accessToken: 'tok', transport });
@@ -379,6 +356,194 @@ describe('MeetHourClient', () => {
       'customer/contacts',
       'customer/videorecordinglist',
     ]);
+  });
+
+  it('TC24 sends presentation_mode / share_audio / share_video when set (0 or 1)', async () => {
+    const transport = fakeTransport(ok());
+    const client = new MeetHourClient({ accessToken: 't', transport });
+
+    await client.scheduleMeeting({
+      duration_hr: 1,
+      duration_min: 0,
+      meeting_date: '2026-12-30',
+      meeting_meridiem: 'AM',
+      meeting_name: 'Demo',
+      meeting_time: '10:00',
+      passcode: '123456',
+      timezone: 'UTC',
+      presentation_mode: 0,
+      share_audio: 1,
+      share_video: 0,
+    });
+    await client.editPersonalMeeting({
+      id: 1,
+      meeting_description: 'd',
+      meeting_id: 'm',
+      meeting_name: 'n',
+      meeting_password: 'p',
+      share_video: 1,
+    });
+
+    expect(transport.calls[0].body).toEqual(
+      expect.objectContaining({
+        presentation_mode: 0,
+        share_audio: 1,
+        share_video: 0,
+      })
+    );
+    expect(transport.calls[1].url).toBe(
+      'https://api.meethour.io/api/v1.2/meeting/editpersonal_meeting'
+    );
+    expect(transport.calls[1].body?.share_video).toBe(1);
+  });
+
+  it('TC25 leaves the toggles out when not set (null or omitted)', async () => {
+    const transport = fakeTransport(ok());
+    const client = new MeetHourClient({ accessToken: 't', transport });
+
+    await client.editMeeting({
+      duration_hr: 1,
+      duration_min: 0,
+      meeting_date: '2026-12-30',
+      meeting_id: 'm',
+      meeting_meridiem: 'AM',
+      meeting_time: '10:00',
+      presentation_mode: null,
+      timezone: 'UTC',
+    });
+
+    const body = transport.calls[0].body as Record<string, unknown>;
+
+    ['presentation_mode', 'share_audio', 'share_video'].forEach((key) =>
+      expect(key in body).toBe(false)
+    );
+  });
+
+  it('TC26 also passes the toggles through meeting_settings and options', async () => {
+    const transport = fakeTransport(ok());
+
+    await new MeetHourClient({ accessToken: 't', transport }).editMeeting({
+      duration_hr: 1,
+      duration_min: 0,
+      meeting_date: '2026-12-30',
+      meeting_id: 'm',
+      meeting_meridiem: 'AM',
+      meeting_settings: { PRESENTATION_MODE: 0 },
+      meeting_time: '10:00',
+      options: ['SHARE_AUDIO'],
+      timezone: 'UTC',
+    });
+    expect(transport.calls[0].body).toEqual(
+      expect.objectContaining({
+        meeting_settings: { PRESENTATION_MODE: 0 },
+        options: ['SHARE_AUDIO'],
+      })
+    );
+  });
+
+  it('TC27 login rejects HTTP 200 invalid_grant (no access_token) with the status as received', async () => {
+    const body = {
+      error: 'invalid_grant',
+      error_description: 'The user credentials were incorrect.',
+      message: 'The user credentials were incorrect.',
+    };
+    const client = new MeetHourClient({
+      clientId: 'c',
+      clientSecret: 's',
+      transport: fakeTransport(ok(body)),
+    });
+
+    await expect(
+      client.login({ password: 'wrong', username: 'u@example.test' })
+    ).rejects.toMatchObject({
+      body,
+      code: 'invalid_grant',
+      message: 'The user credentials were incorrect.',
+      name: 'MeetHourApiError',
+      status: 200,
+    });
+    expect(client.accessToken).toBeUndefined();
+  });
+
+  it('TC28 refreshToken rejects an answer without access_token', async () => {
+    const client = new MeetHourClient({
+      accessToken: 'OLD',
+      clientId: 'c',
+      clientSecret: 's',
+      refreshToken: 'RT',
+      transport: fakeTransport(ok({ error: 'invalid_request' })),
+    });
+
+    await expect(client.refreshToken()).rejects.toMatchObject({
+      code: 'invalid_request',
+      message: 'invalid_request',
+      status: 200,
+    });
+    await expect(
+      new MeetHourClient({
+        clientId: 'c',
+        clientSecret: 's',
+        refreshToken: 'RT',
+        transport: fakeTransport(ok({})),
+      }).refreshToken()
+    ).rejects.toMatchObject({
+      message: 'No access_token in the response',
+      status: 200,
+    });
+    expect(client.accessToken).toBe('OLD');
+  });
+
+  it('TC29 login rejects HTTP 401 invalid_client with error_description', async () => {
+    const client = new MeetHourClient({
+      clientId: 'c',
+      clientSecret: 'bad',
+      transport: fakeTransport({
+        data: {
+          error: 'invalid_client',
+          error_description: 'Client authentication failed',
+          message: 'Client authentication failed',
+        },
+        status: 401,
+      }),
+    });
+
+    await expect(
+      client.login({ password: 'p', username: 'u' })
+    ).rejects.toMatchObject({
+      code: 'invalid_client',
+      message: 'Client authentication failed',
+      status: 401,
+    });
+  });
+
+  it('TC35 getTimezones and getCountries send the Bearer token', async () => {
+    const transport = fakeTransport(ok());
+    const client = new MeetHourClient({ accessToken: 'tok', transport });
+
+    await client.getTimezones();
+    await client.utility.getCountries();
+    expect(
+      transport.calls.map((c) => [c.url, c.headers.Authorization])
+    ).toEqual([
+      ['https://api.meethour.io/api/v1.2/getTimezone', 'Bearer tok'],
+      ['https://api.meethour.io/api/v1.2/getCountrylist', 'Bearer tok'],
+    ]);
+  });
+
+  it('TC36 addContactsToGroup / removeContactsFromGroup send contact_id as a list', async () => {
+    const transport = fakeTransport(ok());
+    const client = new MeetHourClient({ accessToken: 't', transport });
+
+    await client.addContactsToGroup({ contact_id: [1, 2, 3], group_id: 9 });
+    await client.contacts.removeContactsFromGroup({
+      contact_id: 4,
+      group_id: 9,
+    });
+    expect(transport.calls[0].body).toEqual({
+      contact_id: [1, 2, 3],
+      group_id: 9,
+    });
+    expect(transport.calls[1].body).toEqual({ contact_id: [4], group_id: 9 });
   });
 });
 

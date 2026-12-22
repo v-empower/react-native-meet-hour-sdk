@@ -193,134 +193,51 @@ const isBrowser = (): boolean => {
 
 export type AuthApi = Pick<
   MeetHourClient,
-  'login' | 'refreshToken' | 'forgotPassword'
+  (typeof MODULE_METHODS.auth)[number]
 >;
 export type MeetingsApi = Pick<
   MeetHourClient,
-  | 'generateJwt'
-  | 'upcomingMeetings'
-  | 'completedMeetings'
-  | 'missedMeetings'
-  | 'personalRoom'
-  | 'deleteMeeting'
-  | 'removeAttendee'
-  | 'scheduleMeeting'
-  | 'editMeeting'
-  | 'viewMeeting'
-  | 'archiveMeeting'
-  | 'archivedMeetings'
-  | 'editPersonalMeeting'
-  | 'cancelMeeting'
-  | 'updateOccurrence'
-  | 'deleteOccurrence'
-  | 'changeMeetingSubscription'
-  | 'addParticipants'
+  (typeof MODULE_METHODS.meetings)[number]
 >;
 export type AccountApi = Pick<
   MeetHourClient,
-  | 'getUserDetailsFromToken'
-  | 'getDashboard'
-  | 'changePassword'
-  | 'editProfile'
-  | 'getUserDetails'
-  | 'setThemeMode'
-  | 'getParallelMeetings'
-  | 'getCurrentSubscriptionFeatures'
-  | 'convertToFreeAccount'
-  | 'getAvailableFeatures'
-  | 'deleteAccount'
-  | 'saveLanguagePreference'
-  | 'getLanguages'
-  | 'saveVoiceClonePreference'
+  (typeof MODULE_METHODS.account)[number]
 >;
-export type UtilityApi = Pick<MeetHourClient, 'getCountries' | 'getTimezones'>;
+export type UtilityApi = Pick<
+  MeetHourClient,
+  (typeof MODULE_METHODS.utility)[number]
+>;
 export type ContactsApi = Pick<
   MeetHourClient,
-  | 'addContact'
-  | 'editContact'
-  | 'deleteContact'
-  | 'addGroup'
-  | 'editGroup'
-  | 'deleteGroup'
-  | 'listGroups'
-  | 'listContacts'
-  | 'addContactToGroup'
-  | 'listGroupContacts'
-  | 'searchContacts'
-  | 'addContactsToGroup'
-  | 'removeContactsFromGroup'
-  | 'importGroupContacts'
-  | 'copyContacts'
-  | 'moveContacts'
-  | 'assignContacts'
+  (typeof MODULE_METHODS.contacts)[number]
 >;
 export type HostsApi = Pick<
   MeetHourClient,
-  | 'addHost'
-  | 'editHost'
-  | 'deleteHost'
-  | 'listHosts'
-  | 'listHostPermissions'
-  | 'saveHostPermissions'
-  | 'getHostPermissions'
+  (typeof MODULE_METHODS.hosts)[number]
 >;
 export type SubscriptionsApi = Pick<
   MeetHourClient,
-  | 'mySubscription'
-  | 'cancelSubscription'
-  | 'resumeSubscription'
-  | 'refundPreview'
-  | 'pauseSubscription'
-  | 'cancelScheduledChange'
-  | 'updateLicenceQuantity'
-  | 'updateSubscription'
-  | 'listUserSubscriptions'
-  | 'switchSubscription'
-  | 'defaultSubscriptionMeetingInvitation'
+  (typeof MODULE_METHODS.subscriptions)[number]
 >;
 export type NotificationsApi = Pick<
   MeetHourClient,
-  | 'saveNotificationSettings'
-  | 'notificationCentre'
-  | 'markNotificationsRead'
-  | 'registerDevice'
+  (typeof MODULE_METHODS.notifications)[number]
 >;
 export type RecordingsApi = Pick<
   MeetHourClient,
-  | 'listRecordings'
-  | 'deleteRecording'
-  | 'getRecording'
-  | 'listTranscriptions'
-  | 'viewTranscription'
-  | 'getTranscriptionQuota'
+  (typeof MODULE_METHODS.recordings)[number]
 >;
 export type StorageApi = Pick<
   MeetHourClient,
-  | 'saveLiveStreamSettings'
-  | 'saveDefaultLiveStreamSettings'
-  | 'saveDropboxToken'
-  | 'saveOneDriveToken'
-  | 'saveDefaultStorage'
-  | 'oneDriveAuth'
-  | 'logoutCloudProviders'
+  (typeof MODULE_METHODS.storage)[number]
 >;
 export type AnalyticsApi = Pick<
   MeetHourClient,
-  | 'listAnalytics'
-  | 'usageAnalytics'
-  | 'meetingAnalytics'
-  | 'meetingFeedback'
-  | 'meetingAnalyticsV13'
+  (typeof MODULE_METHODS.analytics)[number]
 >;
 export type WebinarsApi = Pick<
   MeetHourClient,
-  | 'scheduleWebinar'
-  | 'viewWebinar'
-  | 'listWebinars'
-  | 'deleteWebinar'
-  | 'webinarToken'
-  | 'createRegistrant'
-  | 'listRegistrants'
+  (typeof MODULE_METHODS.webinars)[number]
 >;
 
 /**
@@ -452,7 +369,7 @@ export class MeetHourClient {
       response = await this.send(name, payload);
     }
 
-    const error = errorFor(response.status, response.data);
+    const error = errorFor(response.status, response.data, name);
 
     if (error) {
       throw error;
@@ -486,7 +403,7 @@ export class MeetHourClient {
       headers.Authorization = `Bearer ${this.accessTokenValue}`;
     }
 
-    // Browsers refuse to let scripts set User-Agent; React Native and Node allow it.
+    // Browsers refuse to let scripts set User-Agent, so it is only sent from Node.
     if (!isBrowser()) {
       headers['User-Agent'] = `meethour-react-native-sdk/${SDK_VERSION}`;
     }

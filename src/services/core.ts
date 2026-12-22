@@ -69,21 +69,26 @@ export function buildUrl(
 }
 
 /**
- * Fills the fields the client can supply itself: client credentials, grant type and refresh token
- * for the OAuth calls, client credentials for forgot password. Values in the body win.
- *
- * @param {EndpointName} name - SDK method name.
- * @param {Object} body - Request body.
- * @param {Object} state - Client credentials and tokens.
- * @returns {Object} The body to send.
+ * Meeting toggles (portal PR #1563) that are sent only when set: a null / undefined value is left
+ * out, so schedule turns the option on and edit keeps the saved value.
  */
-/** Meeting options sent only when set: a `null` or missing value is left out, so the API keeps its default. */
 export const MEETING_TOGGLES = [
   'presentation_mode',
   'share_audio',
   'share_video',
 ] as const;
 
+/**
+ * Fills the fields the client can supply itself: client credentials, grant type and refresh token
+ * for the OAuth calls, client credentials for forgot password. Values in the body win.
+ * Meeting toggles that are null / undefined are left out; a single `contact_id` for
+ * addContactsToGroup / removeContactsFromGroup is wrapped in a list.
+ *
+ * @param {EndpointName} name - SDK method name.
+ * @param {Object} body - Request body.
+ * @param {Object} state - Client credentials and tokens.
+ * @returns {Object} The body to send.
+ */
 export function prepareBody(
   name: EndpointName,
   body: Record<string, unknown> | undefined,
@@ -113,6 +118,16 @@ export function prepareBody(
   if (name === 'refreshToken') {
     fill('grant_type', 'refresh_token');
     fill('refresh_token', state.refreshToken);
+  }
+
+  // contact_id is a list of contact IDs here; a single ID is wrapped, as earlier versions sent it.
+  if (
+    (name === 'addContactsToGroup' || name === 'removeContactsFromGroup') &&
+    out.contact_id !== undefined &&
+    out.contact_id !== null &&
+    !Array.isArray(out.contact_id)
+  ) {
+    out.contact_id = [out.contact_id];
   }
 
   MEETING_TOGGLES.forEach((key) => {
@@ -145,44 +160,50 @@ export function validateRequired(
   }
 }
 
+/** Endpoints that answer with an OAuth token: an answer without `access_token` is a failure. */
+const TOKEN_ENDPOINTS: readonly string[] = ['login', 'refreshToken'];
+
 /**
  * Returns the error to throw for an answer, or undefined when it is a success.
- * HTTP >= 400 and HTTP 200 with `success: false` are failures.
+ * HTTP >= 400 and HTTP 200 with `success: false` are failures, and so is a `login` /
+ * `refreshToken` answer without an `access_token` (wrong credentials come back as HTTP 200
+ * with `{ "error": "invalid_grant", ... }`). The message is the body's `error_description`,
+ * `message` or `error`, in that order; the status is the one received.
  *
  * @param {number} status - HTTP status.
  * @param {unknown} data - Decoded body.
+ * @param {string} name - SDK method name, to apply the token-endpoint check.
  * @returns {MeetHourApiError|undefined}
  */
 export function errorFor(
   status: number,
-  data: unknown
+  data: unknown,
+  name?: string
 ): MeetHourApiError | undefined {
   const obj = (data && typeof data === 'object' ? data : {}) as Record<
     string,
     any
   >;
+  const tokenMissing =
+    name !== undefined &&
+    TOKEN_ENDPOINTS.includes(name) &&
+    (typeof obj.access_token !== 'string' || !obj.access_token);
 
-  if (status < 400 && obj.success !== false) {
+  if (status < 400 && obj.success !== false && !tokenMissing) {
     return undefined;
   }
 
-  let message: string =
-    typeof obj.message === 'string' && obj.message
-      ? obj.message
-      : typeof obj.error_description === 'string'
-        ? obj.error_description
-        : '';
-
-  if (!message) {
-    message =
-      typeof obj.error === 'string'
-        ? obj.error
-        : `Request failed with HTTP ${status}`;
-  }
+  const message =
+    [obj.error_description, obj.message, obj.error].find(
+      (value) => typeof value === 'string' && value
+    ) ||
+    (tokenMissing && status < 400
+      ? 'No access_token in the response'
+      : `Request failed with HTTP ${status}`);
 
   return new MeetHourApiError(message, {
     body: data,
-    code: obj.code,
+    code: obj.code ?? (typeof obj.error === 'string' ? obj.error : undefined),
     errors:
       obj.errors && typeof obj.errors === 'object' ? obj.errors : undefined,
     status,

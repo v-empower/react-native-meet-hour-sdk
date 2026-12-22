@@ -33,13 +33,15 @@ export default interface ScheduleMeetingType {
   monthlyByWeekdayIndex?: string;
   options?: Array<string>;
   passcode: string;
+  /** Presentation mode: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563. */
+  presentation_mode?: 0 | 1 | null;
   recurring_type?: string;
   repeat_interval?: number;
   send_calendar_invite?: number;
+  /** Share audio: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563. */
+  share_audio?: 0 | 1 | null;
+  /** Share video: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563. */
+  share_video?: 0 | 1 | null;
   timezone: string;
   weeklyWeekDays?: number[];
-  /** 1 or 0: Presentation mode, Share audio, Share video (on when scheduling if left out). */
-  presentation_mode?: 0 | 1;
-  share_audio?: 0 | 1;
-  share_video?: 0 | 1;
 }
