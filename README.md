@@ -47,7 +47,7 @@ npm run ios
 
 ## REST API client
 
-`MeetHourClient` covers every public endpoint of the Meet Hour API v1.2 (101 endpoints): meetings (including recurring occurrences and cancel), join tokens, contacts and groups, hosts, recordings and transcriptions, storage and live-stream settings, analytics, notifications, subscriptions and webinars. It's the same client as the React web SDK.
+`MeetHourClient` covers every public endpoint of the Meet Hour API v1.2 (114 endpoints): meetings (including recurring occurrences and cancel), join tokens, contacts and groups, hosts, recordings and transcriptions, storage and live-stream settings, analytics, notifications, subscriptions and webinars (with registration, registrants, payments and participants). It's the same client as the React web SDK.
 
 **Keep the client secret off the device.** An app can't hide a secret. Sign in on your own backend, and give the app only an access token (or just a meeting JWT from `generateJwt`).
 
@@ -234,6 +234,36 @@ try {
 | `webinarToken()` | `POST /api/v1.2/webinar/token` | `room` |
 | `createRegistrant()` | `POST /api/v1.2/webinar/registrants/create` | `room`, `email`, `first_name` |
 | `listRegistrants()` | `POST /api/v1.2/webinar/registrants/list` | `room` |
+| `viewRegistration()` | `POST /api/v1.2/webinar/registration/view` | `room` or `meeting_id` |
+| `updateRegistration()` | `POST /api/v1.2/webinar/registration/update` | `room` or `meeting_id`; optional `banner` file |
+| `uploadRegistrationMedia()` | `POST /api/v1.2/webinar/registration/media` | `kind`, `file` |
+| `viewRegistrant()` | `POST /api/v1.2/webinar/registrants/view` | `registrant_id` or `email` |
+| `deleteRegistrants()` | `POST /api/v1.2/webinar/registrants/delete` | `registrant_id`, `email` or `registrant_ids` |
+| `resendRegistrantEmail()` | `POST /api/v1.2/webinar/registrants/resend` | `registrant_id` or `email` |
+| `importRegistrants()` | `POST /api/v1.2/webinar/registrants/import` | `registrants` and/or `contact_group_id` |
+| `exportRegistrants()` | `POST /api/v1.2/webinar/registrants/export` | returns the CSV as a string |
+| `listWebinarPayments()` | `POST /api/v1.2/webinar/payments/list` | – |
+| `listParticipants()` ¹ | `POST /api/v1.2/webinar/participants/list` | – |
+| `addParticipant()` ¹ | `POST /api/v1.2/webinar/participants/add` | `name`, `role` |
+| `updateParticipant()` ¹ | `POST /api/v1.2/webinar/participants/update` | `participant_id` or `email` |
+| `removeParticipant()` ¹ | `POST /api/v1.2/webinar/participants/remove` | `participant_id` or `email` |
+
+Every webinar method takes the webinar as `room` or `meeting_id`. `scheduleWebinar()` also takes `registration` (the same settings as `updateRegistration()`, without price, reminders and banner) and `notify` (e-mail the people you add; default false). Prices are sent in major units (`19.99`); responses report minor units.
+
+¹ Available once Meet Hour deploys webinar participants (portal PR #1581); until then the API answers 404.
+
+**Files in React Native:** pass `{ uri, name, type }`, as from an image or document picker, in `banner` or `file`. The request is then sent as `multipart/form-data`, with nested fields in bracket notation and booleans as `1`/`0`; without a file it is JSON. React Native's `Blob` can't be built from bytes, so `Uint8Array` / `ArrayBuffer` values work only on the web. An empty list can't be expressed in a form: send it in a call without a file.
+
+```ts
+await client.webinars.updateRegistration({
+  meeting_id: meetingId,
+  mode: 'page',
+  capacity: 200,
+  price: { amount: 19.99, currency: 'usd' },
+  banner: { uri: asset.uri, name: 'banner.jpg', type: 'image/jpeg' },
+});
+const csv: string = await client.webinars.exportRegistrants({ meeting_id: meetingId });
+```
 
 ## Development
 

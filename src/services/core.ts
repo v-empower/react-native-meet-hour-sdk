@@ -211,6 +211,163 @@ export function errorFor(
 }
 
 /**
+ * Whether a value is a file for a multipart field: a Blob / File, bytes (`Uint8Array`, which
+ * includes Node's Buffer, or `ArrayBuffer`), `{ data, filename?, contentType? }`, or a React Native
+ * `{ uri, name?, type? }` object.
+ *
+ * @param {unknown} value - The value.
+ * @returns {boolean}
+ */
+export function isUploadFile(value: unknown): boolean {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+  if (
+    (typeof Blob !== 'undefined' && value instanceof Blob) ||
+    value instanceof Uint8Array ||
+    value instanceof ArrayBuffer
+  ) {
+    return true;
+  }
+  const obj = value as Record<string, unknown>;
+
+  return (
+    ('data' in obj && isUploadFile(obj.data)) || typeof obj.uri === 'string'
+  );
+}
+
+/**
+ * Whether a request goes as multipart/form-data: one of the endpoint's file fields holds a file.
+ * Without a file the request is sent as JSON, as usual.
+ *
+ * @param {EndpointDefinition} def - The endpoint.
+ * @param {Object} body - Request body.
+ * @returns {boolean}
+ */
+export function needsMultipart(
+  def: EndpointDefinition,
+  body: Record<string, unknown>
+): boolean {
+  return Boolean(def.multipart?.some((field) => isUploadFile(body[field])));
+}
+
+/**
+ * Appends one file to a form.
+ *
+ * @param {FormData} form - The form.
+ * @param {string} key - Field name.
+ * @param {unknown} value - A value isUploadFile() accepts.
+ * @returns {void}
+ */
+function appendFile(form: FormData, key: string, value: unknown): void {
+  // FormData and Blob are typed differently by the DOM and by React Native (whose append takes
+  // two arguments and whose Blob is built from strings and blobs), so they go through these
+  // loose types. React Native's Blob cannot be built from bytes: pass { uri, name, type } there.
+  const append = (name: string, part: unknown, filename?: string): void =>
+    (
+      form as unknown as {
+        append(n: string, v: unknown, f?: string): void;
+      }
+    ).append(name, part, filename);
+  const blobOf = (data: unknown, type?: string): Blob =>
+    new Blob(
+      [data] as unknown as Blob[],
+      (type ? { type } : undefined) as unknown as ConstructorParameters<
+        typeof Blob
+      >[1]
+    );
+
+  if (typeof Blob !== 'undefined' && value instanceof Blob) {
+    const name = (value as Blob & { name?: unknown }).name;
+
+    append(key, value, typeof name === 'string' && name ? name : key);
+
+    return;
+  }
+  if (value instanceof Uint8Array || value instanceof ArrayBuffer) {
+    append(key, blobOf(value), key);
+
+    return;
+  }
+  const obj = value as Record<string, unknown>;
+
+  if ('data' in obj) {
+    const type =
+      typeof obj.contentType === 'string' ? obj.contentType : undefined;
+    const data = obj.data;
+    const blob =
+      typeof Blob !== 'undefined' && data instanceof Blob && !type
+        ? data
+        : blobOf(data, type);
+
+    append(
+      key,
+      blob,
+      typeof obj.filename === 'string' && obj.filename ? obj.filename : key
+    );
+
+    return;
+  }
+
+  // React Native: FormData takes { uri, name, type } as it is.
+  append(key, value);
+}
+
+/**
+ * Builds the multipart/form-data body: files as file parts, everything else as form fields.
+ * Nested arrays and objects use bracket notation (`questions[0][label]`), which the API reads as
+ * arrays; booleans are sent as 1 / 0 and null as an empty string (read back as null). Empty
+ * arrays cannot be expressed in a form and are left out: send them in a JSON call (without a file).
+ *
+ * @param {Object} body - Request body.
+ * @returns {FormData}
+ */
+export function toFormData(body: Record<string, unknown>): FormData {
+  const form = new FormData();
+  const add = (key: string, value: unknown): void => {
+    if (value === undefined) {
+      return;
+    }
+    if (value === null) {
+      form.append(key, '');
+    } else if (isUploadFile(value)) {
+      appendFile(form, key, value);
+    } else if (Array.isArray(value)) {
+      value.forEach((item, index) => add(`${key}[${index}]`, item));
+    } else if (typeof value === 'object') {
+      Object.entries(value as Record<string, unknown>).forEach(([k, v]) =>
+        add(`${key}[${k}]`, v)
+      );
+    } else if (typeof value === 'boolean') {
+      form.append(key, value ? '1' : '0');
+    } else {
+      form.append(key, String(value));
+    }
+  };
+
+  Object.entries(body).forEach(([key, value]) => add(key, value));
+
+  return form;
+}
+
+/**
+ * Decodes a text body when it is JSON (an error answer from a text endpoint), else returns it.
+ *
+ * @param {unknown} data - The body.
+ * @returns {unknown}
+ */
+export function parseMaybeJson(data: unknown): unknown {
+  if (typeof data !== 'string' || !data.trim()) {
+    return data;
+  }
+  try {
+    return JSON.parse(data);
+  } catch {
+    return data;
+  }
+}
+
+/**
  * Picks the methods of one module from a client, bound to it.
  *
  * @param {Object} client - The client.

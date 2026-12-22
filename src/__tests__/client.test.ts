@@ -1,7 +1,10 @@
 /**
  * @jest-environment node
  */
-import ApiServices, { MeetHourClient } from '../services/apiServices';
+import ApiServices, {
+  MeetHourClient,
+  axiosTransport,
+} from '../services/apiServices';
 import {
   MeetHourApiError,
   MeetHourNetworkError,
@@ -394,7 +397,9 @@ describe('MeetHourClient', () => {
     expect(transport.calls[1].url).toBe(
       'https://api.meethour.io/api/v1.2/meeting/editpersonal_meeting'
     );
-    expect(transport.calls[1].body?.share_video).toBe(1);
+    expect(
+      (transport.calls[1].body as Record<string, unknown>).share_video
+    ).toBe(1);
   });
 
   it('TC25 leaves the toggles out when not set (null or omitted)', async () => {
@@ -544,6 +549,257 @@ describe('MeetHourClient', () => {
       group_id: 9,
     });
     expect(transport.calls[1].body).toEqual({ contact_id: [4], group_id: 9 });
+  });
+
+  it.each([
+    ['viewRegistration', { room: 'r1' }, 'webinar/registration/view'],
+    [
+      'updateRegistration',
+      { capacity: 100, mode: 'page', room: 'r1' },
+      'webinar/registration/update',
+    ],
+    [
+      'viewRegistrant',
+      { email: 'a@example.test', room: 'r1' },
+      'webinar/registrants/view',
+    ],
+    [
+      'deleteRegistrants',
+      { registrant_ids: [1, 2], room: 'r1' },
+      'webinar/registrants/delete',
+    ],
+    [
+      'resendRegistrantEmail',
+      { registrant_id: 5, room: 'r1' },
+      'webinar/registrants/resend',
+    ],
+    [
+      'importRegistrants',
+      {
+        registrants: [{ email: 'b@example.test', first_name: 'B' }],
+        room: 'r1',
+      },
+      'webinar/registrants/import',
+    ],
+    ['listWebinarPayments', { meeting_id: 'm1' }, 'webinar/payments/list'],
+    ['listParticipants', { room: 'r1' }, 'webinar/participants/list'],
+    [
+      'addParticipant',
+      {
+        email: 'p@example.test',
+        name: 'Pat',
+        notify: true,
+        role: 'panelist',
+        room: 'r1',
+      },
+      'webinar/participants/add',
+    ],
+    [
+      'updateParticipant',
+      { participant_id: 7, role: 'presenter', room: 'r1' },
+      'webinar/participants/update',
+    ],
+    [
+      'removeParticipant',
+      { email: 'p@example.test', notify: false, room: 'r1' },
+      'webinar/participants/remove',
+    ],
+    [
+      'scheduleWebinar',
+      {
+        endAt: '2026-12-30T11:00',
+        notify: false,
+        registration: {
+          capacity: 50,
+          mode: 'page',
+          questions: [{ label: 'Why?', type: 'text' }],
+        },
+        startAt: '2026-12-30T10:00',
+      },
+      'webinar/schedule',
+    ],
+  ])('TC50 %s posts JSON to /api/v1.2/%s', async (name, body, path) => {
+    const transport = fakeTransport(ok());
+    const client = new MeetHourClient({ accessToken: 't', transport }) as any;
+
+    await client.webinars[name](body);
+    expect(transport.calls[0].url).toBe(
+      `https://api.meethour.io/api/v1.2/${path}`
+    );
+    expect(transport.calls[0].method).toBe('POST');
+    expect(transport.calls[0].headers['Content-Type']).toBe('application/json');
+    expect(transport.calls[0].body).toEqual(body);
+  });
+
+  it('TC51 addParticipant needs name and role; uploadRegistrationMedia needs kind and file', async () => {
+    const transport = fakeTransport(ok());
+    const client = new MeetHourClient({ accessToken: 't', transport });
+
+    await expect(
+      client.addParticipant({ room: 'r1' } as any)
+    ).rejects.toMatchObject({ missing: ['name', 'role'] });
+    await expect(
+      client.uploadRegistrationMedia({ room: 'r1' } as any)
+    ).rejects.toMatchObject({
+      missing: ['kind', 'file'],
+    });
+    expect(transport.calls.length).toBe(0);
+  });
+
+  it('TC52 updateRegistration with a banner file sends multipart/form-data in bracket notation', async () => {
+    const transport = fakeTransport(ok({ registration: {}, success: true }));
+    const client = new MeetHourClient({ accessToken: 't', transport });
+
+    await client.updateRegistration({
+      banner: {
+        contentType: 'image/png',
+        data: new Uint8Array([137, 80, 78, 71]),
+        filename: 'banner.png',
+      },
+      capacity: null,
+      fields: { phone: 'required' },
+      mode: 'page',
+      price: { amount: 19.99, currency: 'usd' },
+      questions: [
+        { label: 'Company size', options: ['1-10', '11+'], type: 'select' },
+      ],
+      reminders: [1440, 60],
+      room: 'r1',
+      show_host: true,
+      show_speakers: false,
+    });
+
+    const req = transport.calls[0];
+    const form = req.body as FormData;
+
+    expect(req.url).toBe(
+      'https://api.meethour.io/api/v1.2/webinar/registration/update'
+    );
+    expect(form).toBeInstanceOf(FormData);
+    expect(req.headers['Content-Type']).toBeUndefined();
+    expect(req.headers.Authorization).toBe('Bearer t');
+    expect(form.get('room')).toBe('r1');
+    expect(form.get('mode')).toBe('page');
+    expect(form.get('capacity')).toBe('');
+    expect(form.get('fields[phone]')).toBe('required');
+    expect(form.get('price[amount]')).toBe('19.99');
+    expect(form.get('price[currency]')).toBe('usd');
+    expect(form.get('questions[0][label]')).toBe('Company size');
+    expect(form.get('questions[0][options][1]')).toBe('11+');
+    expect(form.getAll('reminders[0]')).toEqual(['1440']);
+    expect(form.get('show_host')).toBe('1');
+    expect(form.get('show_speakers')).toBe('0');
+    const banner = form.get('banner') as File;
+
+    expect(banner.name).toBe('banner.png');
+    expect(banner.type).toBe('image/png');
+    expect(Array.from(new Uint8Array(await banner.arrayBuffer()))).toEqual([
+      137, 80, 78, 71,
+    ]);
+  });
+
+  it('TC53 uploadRegistrationMedia sends kind and the file (Blob / bytes) as multipart', async () => {
+    const transport = fakeTransport(
+      ok({ kind: 'photo', url: 'https://cdn.example.test/p.jpg' })
+    );
+    const client = new MeetHourClient({ accessToken: 't', transport });
+
+    const res = await client.uploadRegistrationMedia({
+      file: new Blob(['x'], { type: 'image/jpeg' }),
+      kind: 'photo',
+      meeting_id: 'm1',
+    });
+
+    const form = transport.calls[0].body as FormData;
+
+    expect(transport.calls[0].url).toBe(
+      'https://api.meethour.io/api/v1.2/webinar/registration/media'
+    );
+    expect(form.get('kind')).toBe('photo');
+    expect(form.get('meeting_id')).toBe('m1');
+    expect((form.get('file') as File).type).toBe('image/jpeg');
+    expect(res.url).toBe('https://cdn.example.test/p.jpg');
+
+    await client.uploadRegistrationMedia({
+      file: Buffer.from('abc'),
+      kind: 'image',
+      room: 'r1',
+    });
+    expect((transport.calls[1].body as FormData).get('file')).toBeInstanceOf(
+      Blob
+    );
+  });
+
+  it('TC54 updateRegistration without a file stays JSON', async () => {
+    const transport = fakeTransport(ok());
+
+    await new MeetHourClient({
+      accessToken: 't',
+      transport,
+    }).updateRegistration({ remove_banner: true, room: 'r1' });
+    expect(transport.calls[0].headers['Content-Type']).toBe('application/json');
+    expect(transport.calls[0].body).toEqual({
+      remove_banner: true,
+      room: 'r1',
+    });
+  });
+
+  it('TC55 exportRegistrants returns the CSV as a string', async () => {
+    const csv = 'first_name,last_name,email\nAda,Lovelace,ada@example.test\n';
+    const transport = fakeTransport({ data: csv, status: 200 });
+    const client = new MeetHourClient({ accessToken: 't', transport });
+
+    const out = await client.exportRegistrants({ room: 'r1' });
+
+    expect(out).toBe(csv);
+    expect(typeof out).toBe('string');
+    expect(transport.calls[0].responseType).toBe('text');
+    expect(transport.calls[0].url).toBe(
+      'https://api.meethour.io/api/v1.2/webinar/registrants/export'
+    );
+  });
+
+  it('TC56 exportRegistrants still throws MeetHourApiError on an error answer', async () => {
+    const client = new MeetHourClient({
+      accessToken: 't',
+      transport: fakeTransport({
+        data: JSON.stringify({ message: 'Webinar not found.', success: false }),
+        status: 404,
+      }),
+    });
+
+    await expect(
+      client.exportRegistrants({ room: 'nope' })
+    ).rejects.toMatchObject({
+      message: 'Webinar not found.',
+      name: 'MeetHourApiError',
+      status: 404,
+    });
+  });
+
+  it('TC57 axiosTransport passes FormData as it is and keeps text bodies as text', async () => {
+    const axios = require('axios').default;
+    const spy = jest
+      .spyOn(axios, 'request')
+      .mockResolvedValue({ data: 'a,b\n1,2', status: 200 });
+    const form = new FormData();
+
+    form.append('room', 'r1');
+    await axiosTransport({
+      body: form,
+      headers: {},
+      method: 'POST',
+      responseType: 'text',
+      timeout: 1000,
+      url: 'https://x.test',
+    });
+
+    const cfg = spy.mock.calls[0][0] as any;
+
+    expect(cfg.data).toBe(form);
+    expect(cfg.responseType).toBe('text');
+    expect(cfg.transformResponse[0]('{"a":1}')).toBe('{"a":1}');
+    spy.mockRestore();
   });
 });
 

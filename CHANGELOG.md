@@ -3,7 +3,10 @@
 ## 3.1.0 - 2026-12-22
 
 ### Added
-- `MeetHourClient`: all 101 public endpoints of the Meet Hour API v1.2, grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`, and also available directly on the client. It's the same client as the React web SDK 2.1. New endpoints include hosts, groups and bulk contacts, cancel meeting and recurring occurrences, add participants, transcriptions, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, subscription management and webinars.
+- `MeetHourClient`: all 114 public endpoints of the Meet Hour API v1.2, grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`, and also available directly on the client. It's the same client as the React web SDK 2.1. New endpoints include hosts, groups and bulk contacts, cancel meeting and recurring occurrences, add participants, transcriptions, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, subscription management and webinars.
+- Webinar registration (portal PR #1576): `viewRegistration`, `updateRegistration`, `uploadRegistrationMedia`, `viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail`, `importRegistrants`, `exportRegistrants` (returns the CSV as a string) and `listWebinarPayments`; `scheduleWebinar` takes `registration` and `notify`. Typed settings: `WebinarRegistrationSettings`, `WebinarRegistrationQuestion`, `WebinarLanding`, `WebinarPrice` (major units), `WebinarReminderOffset`, `WebinarRegistrantInput`.
+- Webinar participants (`listParticipants`, `addParticipant`, `updateParticipant`, `removeParticipant`), available once portal PR #1581 is deployed.
+- File uploads: `{ uri, name, type }` in `banner` / `file` sends the request as `multipart/form-data`; otherwise JSON.
 - Per-instance base URL, API version, timeout and tokens. One automatic token refresh after a 401.
 - `MeetHourApiError`, `MeetHourValidationError` (missing required fields, checked before sending) and `MeetHourNetworkError`.
 - `presentation_mode`, `share_audio`, `share_video` (`0 | 1`, optional) on schedule, edit and edit-personal meeting requests (portal PR #1563; an older server ignores them).

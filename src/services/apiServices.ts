@@ -15,6 +15,7 @@ import type {
   AddContactsToGroupRequest,
   AddGroupRequest,
   AddHostRequest,
+  AddParticipantRequest,
   AddParticipantsRequest,
   ArchiveMeetingRequest,
   ArchivedMeetingsRequest,
@@ -36,6 +37,7 @@ import type {
   DeleteMeetingRequest,
   DeleteOccurrenceRequest,
   DeleteRecordingRequest,
+  DeleteRegistrantsRequest,
   DeleteWebinarRequest,
   EditContactRequest,
   EditGroupRequest,
@@ -43,6 +45,7 @@ import type {
   EditMeetingRequest,
   EditPersonalMeetingRequest,
   EditProfileRequest,
+  ExportRegistrantsRequest,
   ForgotPasswordRequest,
   GenerateJwtRequest,
   GetAvailableFeaturesRequest,
@@ -58,16 +61,19 @@ import type {
   GetUserDetailsFromTokenRequest,
   GetUserDetailsRequest,
   ImportGroupContactsRequest,
+  ImportRegistrantsRequest,
   ListAnalyticsRequest,
   ListContactsRequest,
   ListGroupContactsRequest,
   ListGroupsRequest,
   ListHostPermissionsRequest,
   ListHostsRequest,
+  ListParticipantsRequest,
   ListRecordingsRequest,
   ListRegistrantsRequest,
   ListTranscriptionsRequest,
   ListUserSubscriptionsRequest,
+  ListWebinarPaymentsRequest,
   ListWebinarsRequest,
   LoginRequest,
   LogoutCloudProvidersRequest,
@@ -88,6 +94,8 @@ import type {
   RegisterDeviceRequest,
   RemoveAttendeeRequest,
   RemoveContactsFromGroupRequest,
+  RemoveParticipantRequest,
+  ResendRegistrantEmailRequest,
   ResumeSubscriptionRequest,
   SaveDefaultLiveStreamSettingsRequest,
   SaveDefaultStorageRequest,
@@ -106,9 +114,14 @@ import type {
   UpcomingMeetingsRequest,
   UpdateLicenceQuantityRequest,
   UpdateOccurrenceRequest,
+  UpdateParticipantRequest,
+  UpdateRegistrationRequest,
   UpdateSubscriptionRequest,
+  UploadRegistrationMediaRequest,
   UsageAnalyticsRequest,
   ViewMeetingRequest,
+  ViewRegistrantRequest,
+  ViewRegistrationRequest,
   ViewTranscriptionRequest,
   ViewWebinarRequest,
   WebinarTokenRequest,
@@ -123,7 +136,10 @@ import {
   buildUrl,
   endpoint,
   errorFor,
+  needsMultipart,
+  parseMaybeJson,
   prepareBody,
+  toFormData,
   validateRequired,
 } from './core';
 import { type EndpointName, MODULE_METHODS } from './endpoints';
@@ -133,10 +149,13 @@ export const SDK_VERSION = '3.1.0';
 
 /** One HTTP request, as handed to a {@link MeetHourTransport}. */
 export interface MeetHourHttpRequest {
-  body?: Record<string, unknown>;
+  /** A JSON object, or FormData when a file field holds a file (no Content-Type header is set then). */
+  body?: Record<string, unknown> | FormData;
   headers: Record<string, string>;
   method: 'GET' | 'POST';
   query?: Record<string, unknown>;
+  /** 'text': return the raw body as a string (CSV endpoints). Default 'json'. */
+  responseType?: 'json' | 'text';
   timeout: number;
   url: string;
 }
@@ -169,12 +188,21 @@ export interface MeetHourClientConfig extends MeetHourClientOptions {
  * @returns {Promise<MeetHourHttpResponse>}
  */
 export const axiosTransport: MeetHourTransport = async (request) => {
+  const isForm =
+    typeof FormData !== 'undefined' && request.body instanceof FormData;
+  const text = request.responseType === 'text';
   const response = await axios.request({
-    data: request.body === undefined ? undefined : JSON.stringify(request.body),
+    data:
+      request.body === undefined || isForm
+        ? request.body
+        : JSON.stringify(request.body),
     headers: request.headers,
     method: request.method,
     params: request.query,
+    responseType: text ? 'text' : 'json',
     timeout: request.timeout,
+    // Keep text bodies as they are (axios would otherwise try to parse them as JSON).
+    transformResponse: text ? [(data: unknown) => data] : undefined,
     url: request.url,
     validateStatus: () => true,
   });
@@ -369,7 +397,13 @@ export class MeetHourClient {
       response = await this.send(name, payload);
     }
 
-    const error = errorFor(response.status, response.data, name);
+    // Text endpoints (CSV) answer errors as JSON: decode those for the error.
+    const errorData =
+      def.response === 'text' ? parseMaybeJson(response.data) : response.data;
+    const error =
+      def.response === 'text' && response.status < 400
+        ? undefined
+        : errorFor(response.status, errorData, name);
 
     if (error) {
       throw error;
@@ -394,10 +428,16 @@ export class MeetHourClient {
     payload: Record<string, unknown>
   ): Promise<MeetHourHttpResponse> {
     const def = endpoint(name);
+    const multipart = def.http === 'POST' && needsMultipart(def, payload);
+    const text = def.response === 'text';
     const headers: Record<string, string> = {
-      'Accept': 'application/json',
-      'Content-Type': 'application/json',
+      Accept: text ? 'text/csv, application/json' : 'application/json',
     };
+
+    // Multipart bodies get their Content-Type (with the boundary) from the HTTP stack.
+    if (!multipart) {
+      headers['Content-Type'] = 'application/json';
+    }
 
     if (def.auth && this.accessTokenValue) {
       headers.Authorization = `Bearer ${this.accessTokenValue}`;
@@ -411,6 +451,7 @@ export class MeetHourClient {
     const request: MeetHourHttpRequest = {
       headers,
       method: def.http,
+      responseType: text ? 'text' : 'json',
       timeout: this.timeout,
       url: buildUrl(this.baseUrl, this.apiVersion, def),
     };
@@ -418,14 +459,14 @@ export class MeetHourClient {
     if (def.http === 'GET') {
       request.query = Object.keys(payload).length ? payload : undefined;
     } else {
-      request.body = payload;
+      request.body = multipart ? toFormData(payload) : payload;
     }
 
     try {
       const response = await this.transport(request);
       let data = response.data;
 
-      if (typeof data === 'string' && data.trim()) {
+      if (!text && typeof data === 'string' && data.trim()) {
         try {
           data = JSON.parse(data);
         } catch {
@@ -1180,6 +1221,97 @@ export class MeetHourClient {
     body: ListRegistrantsRequest
   ): Promise<T> {
     return this.call<T>('listRegistrants', body);
+  }
+
+  /** POST webinar/registration/view */
+  viewRegistration<T = MeetHourResponse>(
+    body: ViewRegistrationRequest = {}
+  ): Promise<T> {
+    return this.call<T>('viewRegistration', body);
+  }
+
+  /** POST webinar/registration/update · multipart when banner holds a file */
+  updateRegistration<T = MeetHourResponse>(
+    body: UpdateRegistrationRequest = {}
+  ): Promise<T> {
+    return this.call<T>('updateRegistration', body);
+  }
+
+  /** POST webinar/registration/media · required: kind, file · multipart when file holds a file */
+  uploadRegistrationMedia<T = MeetHourResponse>(
+    body: UploadRegistrationMediaRequest
+  ): Promise<T> {
+    return this.call<T>('uploadRegistrationMedia', body);
+  }
+
+  /** POST webinar/registrants/view */
+  viewRegistrant<T = MeetHourResponse>(
+    body: ViewRegistrantRequest = {}
+  ): Promise<T> {
+    return this.call<T>('viewRegistrant', body);
+  }
+
+  /** POST webinar/registrants/delete */
+  deleteRegistrants<T = MeetHourResponse>(
+    body: DeleteRegistrantsRequest = {}
+  ): Promise<T> {
+    return this.call<T>('deleteRegistrants', body);
+  }
+
+  /** POST webinar/registrants/resend */
+  resendRegistrantEmail<T = MeetHourResponse>(
+    body: ResendRegistrantEmailRequest = {}
+  ): Promise<T> {
+    return this.call<T>('resendRegistrantEmail', body);
+  }
+
+  /** POST webinar/registrants/import */
+  importRegistrants<T = MeetHourResponse>(
+    body: ImportRegistrantsRequest = {}
+  ): Promise<T> {
+    return this.call<T>('importRegistrants', body);
+  }
+
+  /** POST webinar/registrants/export · returns the CSV text */
+  exportRegistrants<T = string>(
+    body: ExportRegistrantsRequest = {}
+  ): Promise<T> {
+    return this.call<T>('exportRegistrants', body);
+  }
+
+  /** POST webinar/payments/list */
+  listWebinarPayments<T = MeetHourResponse>(
+    body: ListWebinarPaymentsRequest = {}
+  ): Promise<T> {
+    return this.call<T>('listWebinarPayments', body);
+  }
+
+  /** POST webinar/participants/list · available once portal PR #1581 is deployed */
+  listParticipants<T = MeetHourResponse>(
+    body: ListParticipantsRequest = {}
+  ): Promise<T> {
+    return this.call<T>('listParticipants', body);
+  }
+
+  /** POST webinar/participants/add · required: name, role · available once portal PR #1581 is deployed */
+  addParticipant<T = MeetHourResponse>(
+    body: AddParticipantRequest
+  ): Promise<T> {
+    return this.call<T>('addParticipant', body);
+  }
+
+  /** POST webinar/participants/update · available once portal PR #1581 is deployed */
+  updateParticipant<T = MeetHourResponse>(
+    body: UpdateParticipantRequest = {}
+  ): Promise<T> {
+    return this.call<T>('updateParticipant', body);
+  }
+
+  /** POST webinar/participants/remove · available once portal PR #1581 is deployed */
+  removeParticipant<T = MeetHourResponse>(
+    body: RemoveParticipantRequest = {}
+  ): Promise<T> {
+    return this.call<T>('removeParticipant', body);
   }
 
   /** POST api/v1.3/customer/meeting_analytics · required: meeting_id */
