@@ -8,6 +8,7 @@
 - `MeetHourApiError`, `MeetHourValidationError` (missing required fields, checked before sending) and `MeetHourNetworkError`.
 - `presentation_mode`, `share_audio`, `share_video` (`0 | 1`, optional) on schedule, edit and edit-personal meeting requests (portal PR #1563; an older server ignores them).
 - `login`/`refreshToken` reject when the response has no `access_token` (wrong credentials come back as HTTP 200 with `error: invalid_grant`). `getTimezones`/`getCountries` send the bearer token. Bulk add/remove contacts to a group send `contact_id` as a list.
+- The request types and endpoint table list no visitors-mode meeting fields: the API no longer offers `enable_visitors_mode`, `visitors_toggle_mode` or `visitors_auto_promote` on schedule/edit meeting (portal PR #1579) and ignores them if sent; webinar audience settings are unchanged.
 - Typed request interfaces for every endpoint. Unit tests, a coverage test against `spec/endpoints.json` and an opt-in live test.
 
 ### Changed

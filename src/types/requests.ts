@@ -316,7 +316,6 @@ export interface ScheduleMeetingRequest extends RequestBody {
     duration_hr: number | string;
     duration_min: number | string;
     enable_pre_registration?: JsonValue;
-    enable_visitors_mode?: JsonValue;
     end_date_time?: string;
     end_times?: number | string;
     endBy?: string;
@@ -356,8 +355,6 @@ export interface ScheduleMeetingRequest extends RequestBody {
     show_in_portal?: JsonValue;
     subscription_id?: number | string;
     timezone: string;
-    visitors_auto_promote?: JsonValue;
-    visitors_toggle_mode?: JsonValue;
     weeklyWeekDays?: number[];
 }
 
@@ -372,7 +369,6 @@ export interface EditMeetingRequest extends RequestBody {
     duration_hr: number | string;
     duration_min: number | string;
     enable_pre_registration?: JsonValue;
-    enable_visitors_mode?: JsonValue;
     end_date_time?: string;
     end_times?: number | string;
     endBy?: string;
@@ -411,8 +407,6 @@ export interface EditMeetingRequest extends RequestBody {
     show_in_portal?: JsonValue;
     subscription_id?: number | string;
     timezone: string;
-    visitors_auto_promote?: JsonValue;
-    visitors_toggle_mode?: JsonValue;
     weeklyWeekDays?: number[];
 }
 
