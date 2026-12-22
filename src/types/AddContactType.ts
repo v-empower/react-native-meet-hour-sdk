@@ -1,3 +1,4 @@
+/* eslint-disable camelcase */
 export default interface AddContactType {
   country_code?: string;
   email: string;

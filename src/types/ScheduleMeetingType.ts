@@ -1,3 +1,4 @@
+/* eslint-disable camelcase */
 export interface UserObjectType {
   email?: string;
   first_name?: string;
@@ -41,5 +42,5 @@ export default interface ScheduleMeetingType {
   repeat_interval?: number;
   send_calendar_invite?: number;
   timezone: string;
-  weeklyWeekDays?: number;
+  weeklyWeekDays?: number[];
 }

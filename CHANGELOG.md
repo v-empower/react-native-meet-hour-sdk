@@ -1,0 +1,17 @@
+# Changelog
+
+## 3.1.0 - 2026-12-22
+
+### Added
+- `MeetHourClient`: all 101 public endpoints of the Meet Hour API v1.2, grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`, and also available directly on the client. It's the same client as the React web SDK 2.1. New endpoints include hosts, groups and bulk contacts, cancel meeting and recurring occurrences, add participants, transcriptions, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, subscription management and webinars.
+- Per-instance base URL, API version, timeout and tokens. One automatic token refresh after a 401.
+- `MeetHourApiError`, `MeetHourValidationError` (missing required fields, checked before sending) and `MeetHourNetworkError`.
+- Typed request interfaces for every endpoint. Unit tests, a coverage test against `spec/endpoints.json` and an opt-in live test.
+
+### Changed
+- Built with the latest toolchain: TypeScript 6, Jest 30, react-native-builder-bob 0.44, React Native 0.89 and React 19.3 for development. The REST client has no native code, so the supported React Native versions are still the ones the native SDKs support.
+- `weeklyWeekDays` in `ScheduleMeetingType`/`EditMeetingType` is `number[]`, as the API requires. Code that passed a single number must wrap it in an array.
+- `package-lock.json` is the lock file, and the stale `yarn.lock` is removed.
+
+### Not changed
+- The native conference view (`MeetHourView`, `launchMeetHourView`) and the native SDK versions.

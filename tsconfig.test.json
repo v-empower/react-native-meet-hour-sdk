@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "verbatimModuleSyntax": false,
+    "types": [
+      "jest",
+      "node"
+    ],
+    "noUnusedLocals": false,
+    "isolatedModules": true
+  },
+  "include": [
+    "src/services",
+    "src/types",
+    "src/test-helpers",
+    "src/__tests__"
+  ]
+}
