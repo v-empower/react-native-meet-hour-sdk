@@ -40,4 +40,8 @@ export default interface EditMeeting {
   recurring_type?: string;
   repeat_interval?: number;
   timezone?: string;
+  /** 1 or 0: Presentation mode, Share audio, Share video (on when scheduling if left out). */
+  presentation_mode?: 0 | 1;
+  share_audio?: 0 | 1;
+  share_video?: 0 | 1;
 }

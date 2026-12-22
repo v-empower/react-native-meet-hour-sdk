@@ -353,6 +353,10 @@ export interface ScheduleMeetingRequest extends RequestBody {
     visitors_auto_promote?: JsonValue;
     visitors_toggle_mode?: JsonValue;
     weeklyWeekDays?: number[];
+    /** 1 or 0: Presentation mode, Share audio, Share video. Left out: on when scheduling, unchanged when editing. */
+    presentation_mode?: 0 | 1;
+    share_audio?: 0 | 1;
+    share_video?: 0 | 1;
 }
 
 /** POST meeting/editmeeting (meetings) */
@@ -402,6 +406,10 @@ export interface EditMeetingRequest extends RequestBody {
     visitors_auto_promote?: JsonValue;
     visitors_toggle_mode?: JsonValue;
     weeklyWeekDays?: number[];
+    /** 1 or 0: Presentation mode, Share audio, Share video. Left out: on when scheduling, unchanged when editing. */
+    presentation_mode?: 0 | 1;
+    share_audio?: 0 | 1;
+    share_video?: 0 | 1;
 }
 
 /** POST meeting/viewmeeting (meetings) */
@@ -525,6 +533,10 @@ export interface EditPersonalMeetingRequest extends RequestBody {
     preserve_chat_in_meeting?: JsonValue;
     restore_chat_in_meeting?: JsonValue;
     white_board?: JsonValue;
+    /** 1 or 0: Presentation mode, Share audio, Share video. Left out: on when scheduling, unchanged when editing. */
+    presentation_mode?: 0 | 1;
+    share_audio?: 0 | 1;
+    share_video?: 0 | 1;
 }
 
 /** POST meeting/cancelmeeting (meetings) */

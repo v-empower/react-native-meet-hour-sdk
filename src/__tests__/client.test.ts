@@ -13,6 +13,28 @@ import { fakeTransport } from '../test-helpers/fakeTransport';
 const ok = (data: object = { success: true }) => ({ data, status: 200 });
 
 describe('MeetHourClient', () => {
+  it('sends presentation_mode / share_audio / share_video only when set', async () => {
+    const transport = fakeTransport(ok());
+    const client = new MeetHourClient({ accessToken: 'tok', transport });
+
+    await client.meetings.editMeeting({
+      meeting_id: 'MH1',
+      meeting_date: '24-12-2026',
+      meeting_time: '10:00',
+      meeting_meridiem: 'AM',
+      duration_hr: 1,
+      duration_min: 0,
+      timezone: 'UTC',
+      share_audio: 0,
+    });
+
+    const body = transport.calls[0].body as Record<string, unknown>;
+
+    expect(body.share_audio).toBe(0);
+    expect('presentation_mode' in body).toBe(false);
+    expect('share_video' in body).toBe(false);
+  });
+
   it('TC01 builds versioned URLs with Bearer token and JSON headers', async () => {
     const transport = fakeTransport(ok());
     const client = new MeetHourClient({ accessToken: 'tok', transport });

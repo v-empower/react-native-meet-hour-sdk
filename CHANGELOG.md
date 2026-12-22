@@ -6,6 +6,7 @@
 - `MeetHourClient`: all 101 public endpoints of the Meet Hour API v1.2, grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`, and also available directly on the client. It's the same client as the React web SDK 2.1. New endpoints include hosts, groups and bulk contacts, cancel meeting and recurring occurrences, add participants, transcriptions, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, subscription management and webinars.
 - Per-instance base URL, API version, timeout and tokens. One automatic token refresh after a 401.
 - `MeetHourApiError`, `MeetHourValidationError` (missing required fields, checked before sending) and `MeetHourNetworkError`.
+- `presentation_mode`, `share_audio`, `share_video` (`0 | 1`, optional) on schedule, edit and edit-personal meeting requests (portal PR #1563; an older server ignores them).
 - Typed request interfaces for every endpoint. Unit tests, a coverage test against `spec/endpoints.json` and an opt-in live test.
 
 ### Changed
