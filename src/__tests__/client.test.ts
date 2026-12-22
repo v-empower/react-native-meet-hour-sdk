@@ -26,6 +26,7 @@ describe('MeetHourClient', () => {
       duration_min: 0,
       timezone: 'UTC',
       share_audio: 0,
+      share_video: null,
     });
 
     const body = transport.calls[0].body as Record<string, unknown>;

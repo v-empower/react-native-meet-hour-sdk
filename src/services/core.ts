@@ -78,6 +78,13 @@ export function buildUrl(
  * @param {Object} state - Client credentials and tokens.
  * @returns {Object} The body to send.
  */
+/** Meeting options sent only when set: a `null` or missing value is left out, so the API keeps its default. */
+export const MEETING_TOGGLES = [
+  'presentation_mode',
+  'share_audio',
+  'share_video',
+] as const;
+
 export function prepareBody(
   name: EndpointName,
   body: Record<string, unknown> | undefined,
@@ -108,6 +115,12 @@ export function prepareBody(
     fill('grant_type', 'refresh_token');
     fill('refresh_token', state.refreshToken);
   }
+
+  MEETING_TOGGLES.forEach((key) => {
+    if (out[key] === undefined || out[key] === null) {
+      delete out[key];
+    }
+  });
 
   return out;
 }
