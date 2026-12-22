@@ -67,6 +67,18 @@ struct MeetHourUtil {
         builder.disableInviteFunctions = disableInviteFunctions
       }
 
+      // Same as Android: every entry is passed to the SDK as a feature flag.
+      if let featureFlags = options["featureFlags"] as? NSDictionary {
+        for (key, value) in featureFlags {
+          guard let flag = key as? String else { continue }
+          if let enabled = value as? Bool {
+            builder.setFeatureFlag(flag, withBoolean: enabled)
+          } else {
+            builder.setFeatureFlag(flag, withValue: value)
+          }
+        }
+      }
+
     }
   }
 }

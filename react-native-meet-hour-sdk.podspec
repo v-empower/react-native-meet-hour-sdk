@@ -10,7 +10,7 @@ Pod::Spec.new do |s|
   s.license      = package["license"]
   s.authors      = package["author"]
 
-  s.platforms    = { :ios => "13.1" }
+  s.platforms    = { :ios => "15.1" }
   s.source       = { :git => "https://github.com/v-empower/react-native-meet-hour-sdk.git", :tag => "#{s.version}" }
 
   s.source_files = "ios/**/*.{h,m,mm,swift}"

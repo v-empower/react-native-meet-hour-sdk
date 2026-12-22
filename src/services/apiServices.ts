@@ -63,7 +63,7 @@ const apiEndpointUrl = (baseUrl: string, endpoint: ApiEndpoint): string => {
     case 'missed_meetings':
       return `${baseUrl}/api/${API_VERSION}/meeting/missedmeetings`;
     case 'completed_meetings':
-      return `${baseUrl}/api/${API_VERSION}/meeting/completedmeeting`;
+      return `${baseUrl}/api/${API_VERSION}/meeting/completedmeetings`;
     case 'user_details':
       return `${baseUrl}/api/${API_VERSION}/customer/user_details`;
     case 'refresh_token':
@@ -75,20 +75,46 @@ const substitutePathParameter = (
   url: string,
   pathParam: PathParam[] = []
 ): string => {
-  const constructedUrl = url;
+  let constructedUrl = url;
 
   pathParam.forEach((item: PathParam) => {
-    url.replace(`{${item.key}}`, item.value ? item.value : '');
+    constructedUrl = constructedUrl.replace(
+      `{${item.key}}`,
+      item.value ? item.value : ''
+    );
   });
 
   return constructedUrl;
 };
 
 /**
+ * Thrown by every ApiServices method when the request fails: the API answered with an
+ * error status (`status` and the API's JSON body in `data`), or no answer came back
+ * (network error, timeout: `status` is undefined).
+ */
+export class MeetHourApiError extends Error {
+  status?: number;
+  data?: any;
+  endpoint: string;
+
+  constructor(message: string, endpoint: string, status?: number, data?: any) {
+    super(message);
+    this.name = 'MeetHourApiError';
+    this.endpoint = endpoint;
+    this.status = status;
+    this.data = data;
+    Object.setPrototypeOf(this, MeetHourApiError.prototype);
+  }
+}
+
+const withScheme = (url: string): string =>
+  /^https?:\/\//i.test(url) ? url : `https://${url}`;
+
+/**
  * ApiServices Class.
  */
 class ApiServices {
-  private static BASE_URL = API_BASE_URL ?? 'https://api.meethour.io';
+  private static BASE_URL = withScheme(API_BASE_URL);
 
   private static getHeaders = (token: string) => {
     return {
@@ -104,6 +130,7 @@ class ApiServices {
    * @param {any} body API call body.
    * @param {PathParam} pathParam additional parameters to be passed to API
    * @returns {string} response data that we get from API.
+   * @throws {MeetHourApiError} when the API answers with an error status or cannot be reached.
    */
   private static async postFetch(
     token: string,
@@ -116,22 +143,24 @@ class ApiServices {
       pathParam
     );
 
+    let response;
+
     try {
-      const response = await axios.post(constructedUrl, JSON.stringify(body), {
-        method: 'POST',
+      response = await axios.post(constructedUrl, JSON.stringify(body), {
         headers: ApiServices.getHeaders(token),
       });
+    } catch (error: any) {
+      const status = error?.response?.status;
+      const data = error?.response?.data;
+      const message =
+        (data && (data.message || data.error_description || data.error)) ||
+        error?.message ||
+        'Meet Hour API request failed.';
 
-      if (response.status >= 400 && response.status < 600) {
-        console.log('Bad response from server.', response);
-
-        return null;
-      }
-
-      return await response.data;
-    } catch (error) {
-      console.log(error);
+      throw new MeetHourApiError(String(message), endpoint, status, data);
     }
+
+    return response.data;
   }
 
   /**

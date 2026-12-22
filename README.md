@@ -5,7 +5,7 @@ Meet Hour Example project for React Native with APIs
 [Meet Hour - HD Quality free video conference solution](https://meethour.io)
 Meet Hour offers HD video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
 
-### NPM package (Latest version - 3.0.46)
+### NPM package (Latest version - 3.1.0)
 
 ```
 https://www.npmjs.com/package/react-native-meet-hour-sdk
@@ -16,7 +16,7 @@ Example Project is here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/t
 
 ### Steps to Use Meet Hour React Native SDK Example
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Go to the dashboard and then click on developers menu.
 3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code src/constants/index.js
 4. On Home page Click on Get Access Token
@@ -444,7 +444,7 @@ function App() {
 
     /*
       Note:
-        MeetHour.launchMeetHourView will return a promise, which is resolved once the conference is terminated and the MeetHourView is dismissed.
+        MeetHour.launchMeetHourView (or its alias MeetHour.launch) will return a promise, which is resolved once the conference is terminated and the MeetHourView is dismissed. On iOS it is presented full screen from the top-most view controller, so your app does not need a navigation controller as its root; it rejects if a meeting is already open or `room` is empty.
     */
   };
 
@@ -760,7 +760,7 @@ This will create a navigation controller to be able to navigate between the Meet
 	</array>
 ```
 
-4.) Modify your platform version in Podfile and Xcode to have platform version `12.0` or above.
+4.) Set the iOS deployment target in your Podfile and in Xcode to `15.1` or above (the Meet Hour iOS framework needs iOS 15.1).
 
 5.) In Xcode, under `Build settings` set `Enable Bitcode` to `No` and `Always Embed Swift Standard Libraries` to `Yes`.
 
@@ -770,53 +770,23 @@ This will create a navigation controller to be able to navigate between the Meet
 
 ## Android install
 
-1.) In `android/app/build.gradle`, add/replace the following lines:
+1.) Add the Meet Hour Maven repository. On current React Native (Gradle 8, `settings.gradle` with `dependencyResolutionManagement`), add it there; on older projects add it to `allprojects.repositories` in `android/build.gradle`. `jcenter()` is shut down: use `google()` and `mavenCentral()`.
 
 ```groovy
-project.ext.react = [
-    entryFile: "index.js",
-    bundleAssetName: "app.bundle",
-    ...
-]
-```
-
-2.) In `android/app/src/main/java/com/xxx/MainApplication.java` add/replace the following methods:
-
-```java
-  import androidx.annotation.Nullable; // <--- Add this line if not already existing
-  ...
-    @Override
-    protected String getJSMainModuleName() {
-      return "index";
-    }
-
-    @Override
-    protected @Nullable String getBundleAssetName() {
-      return "app.bundle";
-    }
-```
-
-3.) In `android/build.gradle`, add the following code
-
-```groovy
-allprojects {
+// android/settings.gradle (or allprojects { repositories { ... } } in android/build.gradle)
+dependencyResolutionManagement {
     repositories {
-        jcenter()
-        maven {
-            // All of React Native (JS, Obj-C sources, Android binaries) is installed from npm
-            url "$rootDir/../node_modules/react-native/android"
-        }
-        maven {
-            url "https://maven.google.com"
-        }
-        maven { // <---- Add this block
-            url "https://repo.meethour.io/maven/releases/"
-        }
+        google()
+        mavenCentral()
+        maven { url "https://www.jitpack.io" }
+        maven { url "https://repo.meethour.io/maven/releases/" } // <---- Add this line
     }
 }
 ```
 
-4.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
+The SDK pulls in `go.meethour.io.react:meet-hour-sdk:5.0.27` from that repository. No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+
+2.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
 
 ```xml
 <activity
@@ -829,22 +799,20 @@ allprojects {
 </activity>
 ```
 
-5.) And set your minSdkVersion to be at least 24.
+3.) And set your minSdkVersion to be at least 24.
 
 ```groovy
 buildscript {
     ext {
-        buildToolsVersion = "33.0.1"
         minSdkVersion = 24 // <-- this line
-        compileSdkVersion = 33
-        targetSdkVersion = 33
-        ndkVersion = "20.1.5948944"
+        compileSdkVersion = 35
+        targetSdkVersion = 35
     }
     ...
 }
 ```
 
-6.) Remove allow back up from Androidmanifest.xml
+4.) Remove allow back up from Androidmanifest.xml
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -897,7 +865,23 @@ buildscript {
 | brandedURLForInvite   | string   | ''        |  Provide your branded URL 
 | disableInviteFunctions | boolean   | true      |  To disable invite functions in Mobile SDK 
 | userInfo     | object    | {}                  | Object that contains information about the participant starting the meeting. See [UserInfo](#userinfo)          |
-| featureFlags | object    | {}                  | Object that contains information about which feature flags should be set. See below for more info.              |
+| featureFlags | object    | {}                  | Feature flags passed to the native SDK on Android and iOS, e.g. `{ 'pip.enabled': true }`.                      |
+
+## API errors
+
+Every `ApiServices` method returns the API's JSON on success and throws a `MeetHourApiError` when the API answers with an error status or cannot be reached (earlier versions logged the error and resolved with `undefined`). The error has `status` (HTTP status, `undefined` for network errors), `data` (the API's JSON body) and `endpoint`.
+
+```js
+import { ApiServices, MeetHourApiError } from 'react-native-meet-hour-sdk';
+
+try {
+  const meetings = await ApiServices.upcomingMeetings(token, { limit: 10, page: 1 });
+} catch (e) {
+  if (e instanceof MeetHourApiError && e.status === 401) {
+    // refresh the access token and try again
+  }
+}
+```
 
 ## Troubleshooting
 
