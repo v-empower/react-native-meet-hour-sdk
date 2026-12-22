@@ -4,6 +4,7 @@ import MeetHourSDK
 class MeetHourViewController: UIViewController {
   var conferenceOptions: MeetHourConferenceOptions?
   var resolver: RCTPromiseResolveBlock?
+  var onClose: (() -> Void)?
   var mHView = MeetHourView()
   fileprivate var pipViewCoordinator: PiPViewCoordinator?
 
@@ -29,13 +30,26 @@ class MeetHourViewController: UIViewController {
 extension MeetHourViewController: MeetHourViewDelegate {
   func ready(toClose data: [AnyHashable : Any]!) {
     DispatchQueue.main.async {
-        let rootViewController = UIApplication.shared.delegate?.window??.rootViewController as! UINavigationController
-        rootViewController.popViewController(animated: false)
+      self.close()
     }
-      
-    if ((resolver) != nil) {
-      resolver!([])
+  }
+
+  /// Closes the meeting screen however it was shown, resolves the launch promise once
+  /// and lets the module launch another meeting.
+  func close() {
+    pipViewCoordinator?.hide()
+    if let nav = navigationController, nav.presentingViewController != nil {
+      nav.dismiss(animated: true, completion: nil)
+    } else if presentingViewController != nil {
+      dismiss(animated: true, completion: nil)
+    } else if let nav = navigationController, nav.viewControllers.count > 1 {
+      nav.popViewController(animated: false)
     }
+
+    resolver?([])
+    resolver = nil
+    onClose?()
+    onClose = nil
   }
 
   func conferenceTerminated(_ data: [AnyHashable : Any]!) {
