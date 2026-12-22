@@ -1,4 +1,3 @@
-/* eslint-disable camelcase, max-lines, max-len */
 import axios from 'axios';
 
 import type AddContactType from '../types/AddContactType';
@@ -188,7 +187,6 @@ export const axiosTransport: MeetHourTransport = async (request) => {
 
 // React Native has no DOM, so this is false there and User-Agent is sent.
 const isBrowser = (): boolean => {
-  // eslint-disable-next-line no-undef -- globalThis exists in every supported runtime; the lint env predates it
   const g = globalThis as { window?: unknown; document?: unknown };
   return typeof g.window !== 'undefined' && typeof g.document !== 'undefined';
 };
@@ -513,7 +511,7 @@ export class MeetHourClient {
       if (typeof data === 'string' && data.trim()) {
         try {
           data = JSON.parse(data);
-        } catch (e) {
+        } catch {
           // not JSON: keep the text
         }
       }

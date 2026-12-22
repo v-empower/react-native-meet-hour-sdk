@@ -1,4 +1,3 @@
-/* eslint-disable camelcase */
 interface UserObjectType {
   email?: string;
   first_name?: string;
@@ -8,9 +7,7 @@ interface UserObjectType {
 export default interface EditMeeting {
   agenda?: string;
   attend?:
-    | Array<number>
-    | Array<UserObjectType>
-    | Array<number & UserObjectType>;
+    Array<number> | Array<UserObjectType> | Array<number & UserObjectType>;
   duration_hr?: number;
   duration_min?: number;
   enable_pre_registration?: number;
@@ -18,9 +15,7 @@ export default interface EditMeeting {
   end_date_time?: string;
   groups?: Array<number>;
   hostusers?:
-    | Array<number>
-    | Array<UserObjectType>
-    | Array<number & UserObjectType>;
+    Array<number> | Array<UserObjectType> | Array<number & UserObjectType>;
   instructions?: string;
   is_recurring?: number;
   is_show_portal?: number;
@@ -32,9 +27,7 @@ export default interface EditMeeting {
   meeting_time?: string;
   meeting_topic?: string;
   old_attend?:
-    | Array<number>
-    | Array<UserObjectType>
-    | Array<number & UserObjectType>;
+    Array<number> | Array<UserObjectType> | Array<number & UserObjectType>;
   options?: Array<string>;
   passcode?: string;
   recurring_type?: string;

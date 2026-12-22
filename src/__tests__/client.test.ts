@@ -387,7 +387,6 @@ describe('ApiServices (2.0.x static API, deprecated)', () => {
   let logSpy: jest.SpyInstance;
 
   beforeEach(() => {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
     const axios = require('axios').default;
 
     spy = jest.spyOn(axios, 'request');

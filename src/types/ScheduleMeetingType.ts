@@ -1,4 +1,3 @@
-/* eslint-disable camelcase */
 export interface UserObjectType {
   email?: string;
   first_name?: string;
@@ -8,9 +7,7 @@ export interface UserObjectType {
 export default interface ScheduleMeetingType {
   agenda?: string;
   attend?:
-    | Array<number>
-    | Array<UserObjectType>
-    | Array<UserObjectType | number>;
+    Array<number> | Array<UserObjectType> | Array<UserObjectType | number>;
   default_recording_storage?: string;
   duration_hr?: number;
   duration_min?: number;
@@ -20,9 +17,7 @@ export default interface ScheduleMeetingType {
   end_times?: number;
   groups?: Array<number | string>;
   hostusers?:
-    | Array<number>
-    | Array<UserObjectType>
-    | Array<UserObjectType | number>;
+    Array<number> | Array<UserObjectType> | Array<UserObjectType | number>;
   instructions?: string;
   is_recurring?: number;
   is_show_portal?: number;

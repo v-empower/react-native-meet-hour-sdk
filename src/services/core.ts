@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/dot-notation */
 // Bracket access is kept on purpose: this file is shared with the Angular SDK, whose
 // tsconfig sets noPropertyAccessFromIndexSignature.
 // Framework-free helpers shared by the clients: URL building, the required-field check,
@@ -171,8 +170,8 @@ export function errorFor(
     typeof obj.message === 'string' && obj.message
       ? obj.message
       : typeof obj.error_description === 'string'
-      ? obj.error_description
-      : '';
+        ? obj.error_description
+        : '';
 
   if (!message) {
     message =

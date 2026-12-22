@@ -1,4 +1,3 @@
-/* eslint-disable camelcase */
 export default interface GenerateJwtType {
   config?: {
     disableDeepLinking?: string;

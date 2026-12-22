@@ -33,9 +33,9 @@ const {
 } = process.env;
 const hasCreds = Boolean(
   MEETHOUR_CLIENT_ID &&
-    MEETHOUR_CLIENT_SECRET &&
-    MEETHOUR_USERNAME &&
-    MEETHOUR_PASSWORD
+  MEETHOUR_CLIENT_SECRET &&
+  MEETHOUR_USERNAME &&
+  MEETHOUR_PASSWORD
 );
 
 (hasCreds ? describe : describe.skip)('live smoke test', () => {

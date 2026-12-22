@@ -1,4 +1,3 @@
-/* eslint-disable camelcase */
 export default interface EditContactType {
   contact_id: number;
   country_code: string;
