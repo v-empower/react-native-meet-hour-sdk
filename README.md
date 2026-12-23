@@ -47,10 +47,496 @@ npm run ios
 
 ## Conference view
 
-- `MeetHour.launchMeetHourView(options)` (or its alias `MeetHour.launch`) opens the meeting and resolves once it ends and the view is dismissed. On iOS it is presented full screen from the top-most view controller, so your app doesn't need a navigation controller as its root. It rejects if a meeting is already open or `room` is empty.
-- `featureFlags` (for example `{ 'pip.enabled': true }`) are passed to the native SDK on Android and iOS.
-- iOS: set the deployment target in your Podfile and in Xcode to 15.1 or above (the Meet Hour iOS framework needs iOS 15.1).
-- Android: add `maven { url "https://repo.meethour.io/maven/releases/" }` next to `google()` and `mavenCentral()` (in `settings.gradle` on current React Native, or `allprojects.repositories` in `android/build.gradle` on older projects; `jcenter()` is shut down), and set `minSdkVersion` to 24 or above. No `bundleAssetName` / `getBundleAssetName` changes are needed.
+You can join a meeting in two ways:
+
+- **Mode 1, native controller:** `MeetHour.launchMeetHourView(options)` (or its alias `MeetHour.launch(options)`) opens the meeting full screen on top of your app. The promise resolves once the meeting ends and the screen is dismissed. On iOS it is presented from the top-most view controller, so your app doesn't need a navigation controller as its root. It rejects if a meeting is already open or `room` is empty. Recommended on Android if you need screen sharing.
+- **Mode 2, React Native view:** render `<MeetHourView options={...} />` inside your own screen.
+
+`MeetHour.hangUp()` makes the local participant leave the current meeting. `featureFlags` (for example `{ 'pip.enabled': true }`) are passed to the native SDK on Android and iOS in both modes.
+
+### Usage
+
+Get the access token from your own backend (see [REST API client](#rest-api-client)): don't ship the client secret in the app.
+
+```jsx
+import MeetHour, { MeetHourView, MeetHourClient } from 'react-native-meet-hour-sdk';
+import React, { useState } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+
+const client = new MeetHourClient({ accessToken: 'ACCESS_TOKEN_FROM_YOUR_BACKEND' });
+
+async function prepareMeeting() {
+  const scheduled = await client.meetings.scheduleMeeting({
+    meeting_name: 'Quick Meeting',
+    passcode: '123456',
+    meeting_date: '23-02-2027', // DD-MM-YYYY, a future date
+    meeting_time: '11:30',
+    meeting_meridiem: 'AM',
+    duration_hr: 1,
+    duration_min: 0,
+    timezone: 'Asia/Kolkata',
+    instructions: 'Team call',
+    options: ['ALLOW_GUEST', 'JOIN_ANYTIME'],
+  });
+  const { meeting_id, pcode } = scheduled.data;
+  const { jwt } = await client.meetings.generateJwt({ meeting_id });
+
+  return {
+    room: meeting_id,
+    token: jwt, // JWT for this participant
+    pcode, // meeting password, from scheduleMeeting or viewMeeting
+    audioMuted: false,
+    videoMuted: false,
+    prejoinPageEnabled: false,
+    brandedURLForInvite: 'https://your.branded.url',
+    disableInviteFunctions: true,
+    userInfo: { displayName: 'Jane Doe', email: 'jane@example.com' },
+    featureFlags: { 'pip.enabled': true },
+  };
+}
+
+export default function App() {
+  const [options, setOptions] = useState(null);
+
+  const start = async (asView) => {
+    try {
+      const conferenceOptions = await prepareMeeting();
+
+      if (asView) {
+        // Mode 2: MeetHour as a React Native view
+        setOptions(conferenceOptions);
+      } else {
+        // Mode 1: MeetHour on top of the app. Resolves when the meeting screen closes.
+        await MeetHour.launchMeetHourView(conferenceOptions);
+      }
+    } catch (error) {
+      Alert.alert('Meet Hour', String(error?.message ?? error));
+    }
+  };
+
+  if (options) {
+    return (
+      <MeetHourView
+        style={styles.meeting}
+        options={options}
+        onConferenceTerminated={() => setOptions(null)}
+        onConferenceJoined={(e) => console.log(e.nativeEvent)}
+        onConferenceWillJoin={(e) => console.log(e.nativeEvent)}
+      />
+    );
+  }
+
+  return (
+    <View style={styles.container}>
+      <Pressable onPress={() => start(false)} style={styles.button}>
+        <Text style={styles.buttonText}>Start MeetHour on top of the app</Text>
+      </Pressable>
+      <Pressable onPress={() => start(true)} style={styles.button}>
+        <Text style={styles.buttonText}>Start MeetHour as a React Native view</Text>
+      </Pressable>
+      {Platform.OS === 'android' && (
+        <Text>Use the first button on Android if you need screen sharing.</Text>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  button: {
+    width: '80%',
+    height: 50,
+    marginVertical: 10,
+    borderRadius: 15,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#4f6790',
+  },
+  buttonText: { fontSize: 17, fontWeight: 'bold', color: '#fff' },
+  meeting: { flex: 1 },
+});
+```
+
+See [Options](#options) for every conference option.
+
+### iOS install
+
+1.) This library uses Swift code, so make sure that you have created the `Objective-C bridging header file`.
+
+If not, open your project in Xcode and create an empty Swift file.
+
+Xcode will ask if you wish to create the bridging header file, please choose yes.
+
+For more information check [Create Objective-C bridging header file](https://developer.apple.com/documentation/swift/imported_c_and_objective-c_apis/importing_objective-c_into_swift).
+
+2.) No `AppDelegate` changes are needed for mode 1: `launchMeetHourView` presents the meeting from the top-most view controller, so a tab bar, a plain view controller or an open modal as the root all work. (Earlier versions asked you to wrap the root in a `UINavigationController`; you can remove that.)
+
+3.) Add the camera, microphone and calendar permissions (and the keys below) to your `Info.plist`
+
+```xml
+<key>NSCameraUsageDescription</key>
+<string>Camera Permission</string>
+<key>NSMicrophoneUsageDescription</key>
+<string>Microphone Permission</string>
+<key>NSCalendarUsageDescription</key>
+<string>Calendar Permission</string>
+<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<key>SKAdNetworkItems</key>
+	<array>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>cstr6suwn9.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>4fzdc2evr5.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>2fnua5tdw4.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>ydx93a7ass.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>p78axxw29g.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>v72qych5uu.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>ludvb6z3bs.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>cp8zw746q7.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>3sh42y64q3.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>c6k4g5qg8m.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>s39g8k73mm.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>3qy4746246.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>f38h382jlk.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>hs6bdukanm.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>mlmmfzh3r3.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>v4nxqhlyqp.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>wzmmz9fp6w.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>su67r6k2v3.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>yclnxrl5pm.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>t38b2kh725.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>7ug5zh24hu.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>gta9lk7p23.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>vutu7akeur.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>y5ghdn5j9k.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>v9wttpbfk9.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>n38lu8286q.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>47vhws6wlr.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>kbd757ywx3.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>9t245vhmpl.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>a2p9lx4jpn.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>22mmun2rn5.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>44jx6755aq.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>k674qkevps.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>4468km3ulz.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>2u9pt9hc89.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>8s468mfl3y.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>klf5c3l5u5.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>ppxm28t8ap.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>kbmxgpxpgc.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>uw77j35x4d.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>578prtvx9j.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>4dzt52r2t5.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>tl55sbb4fm.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>c3frkrj4fj.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>e5fvkxwrpn.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>8c4e2ghe7u.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>3rd42ekr43.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>97r2b46745.skadnetwork</string>
+	</dict>
+	<dict>
+		<key>SKAdNetworkIdentifier</key>
+		<string>3qcr597p9d.skadnetwork</string>
+	</dict>
+	</array>
+```
+
+4.) Set the iOS deployment target in your Podfile (`platform :ios, '15.1'`) and in Xcode to `15.1` or above (the Meet Hour iOS framework needs iOS 15.1).
+
+5.) In Xcode, under `Build settings` set `Enable Bitcode` to `No` and `Always Embed Swift Standard Libraries` to `Yes`.
+
+6.) In Xcode, under `Signing & Capabilities` add the capability `Background Modes` and check `Voice over IP`. Otherwise, it won't work well in background.
+
+7.) Clean your project and run `npx pod-install`.
+
+### Android install
+
+1.) Add the Meet Hour Maven repository. On current React Native (Gradle 8, `settings.gradle` with `dependencyResolutionManagement`), add it there; on older projects add it to `allprojects.repositories` in `android/build.gradle`. `jcenter()` is shut down: use `google()` and `mavenCentral()`.
+
+```groovy
+// android/settings.gradle (or allprojects { repositories { ... } } in android/build.gradle)
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url "https://www.jitpack.io" }
+        maven { url "https://repo.meethour.io/maven/releases/" } // <---- Add this line
+    }
+}
+```
+
+The SDK pulls in `go.meethour.io.react:meet-hour-sdk:5.0.27` from that repository. No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+
+2.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
+
+```xml
+<activity
+    android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
+    android:launchMode="singleTask"
+    android:resizeableActivity="true"
+    android:supportsPictureInPicture="true"
+    android:windowSoftInputMode="adjustResize"
+    android:name="go.meethour.io.react.sdk.MeetHourActivityExtended">
+</activity>
+```
+
+3.) And set your minSdkVersion to be at least 24.
+
+```groovy
+buildscript {
+    ext {
+        minSdkVersion = 24 // <-- this line
+        compileSdkVersion = 35
+        targetSdkVersion = 35
+    }
+    ...
+}
+```
+
+4.) Turn off backup (`android:allowBackup="false"`) in `AndroidManifest.xml`. The `tools:replace` on the WebView file provider needs the `tools` namespace on `<manifest>`.
+
+```xml
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
+  package="com.sdktest">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+      android:name=".MainApplication"
+      android:label="@string/app_name"
+      android:icon="@mipmap/ic_launcher"
+      android:roundIcon="@mipmap/ic_launcher_round"
+      android:allowBackup="false" <-- this line
+      android:theme="@style/AppTheme">
+      <activity
+        android:name=".MainActivity"
+        android:label="@string/app_name"
+        android:configChanges="keyboard|keyboardHidden|orientation|screenSize|uiMode"
+        android:launchMode="singleTask"
+        android:windowSoftInputMode="adjustResize">
+        <intent-filter>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent-filter>
+      </activity>
+      <provider
+        android:name="com.reactnativecommunity.webview.RNCWebViewFileProvider"
+        android:authorities="${applicationId}.fileprovider"
+        android:enabled="false"
+        android:exported="true"
+        tools:replace="android:authorities,android:exported">
+      </provider>
+    </application>
+</manifest>
+```
+
+### Options
+
+| key           | Data type | Default             | Description                                                                                                     |
+| ------------ | --------- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| room         | string    | required            | Room name (meeting ID)                                                                                        |
+| serverUrl    | string    | https://meethour.io | Valid server URL                                                                                                |
+| token        | string    | ""                  | JWT token  
+| pcode        | string    | ""                  | Password of meeting to be passed dynamically                                                                    |
+| subject      | string    | ""                  | Conference subject (will change the global subject for all participants)                                        |
+| audioOnly    | boolean   | false               | Controls whether the participant will join the conference in audio-only mode (no video is sent or recieved)     |
+| audioMuted   | boolean   | false               | Controls whether the participant will join the conference with the microphone muted                             |
+| videoMuted   | boolean   | false               | Controls whether the participant will join the conference with the camera muted                                 |
+| prejoinPageEnabled   | boolean   | true        |  Make it true to Skip PrejoinPage  
+| brandedURLForInvite   | string   | ''        |  Provide your branded URL 
+| disableInviteFunctions | boolean   | true      |  To disable invite functions in Mobile SDK 
+| userInfo     | object    | {}                  | Object that contains information about the participant starting the meeting. See [UserInfo](#userinfo)          |
+| featureFlags | object    | {}                  | Feature flags passed to the native SDK on Android and iOS, e.g. `{ 'pip.enabled': true }`.                      |
+
+### UserInfo
+
+| key         | Data type | Description                   |
+| ----------- | --------- | ----------------------------- |
+| displayName | string    | Name shown in the meeting     |
+| email       | string    | Participant's e-mail          |
+| avatar      | string    | URL of the participant's avatar |
+
+### Troubleshooting
+
+If your having problems with `duplicate_classes` errors, try exclude them from the react-native-meet-hour-sdk project implementation with the following code:
+
+```groovy
+implementation(project(':react-native-meet-hour-sdk')) {
+  
+      // Un-comment below if using hermes
+//    exclude group: 'com.facebook',module:'hermes'
+
+      // Un-comment any packages below that you have added to your project to prevent `duplicate_classes` errors
+//     exclude group: 'com.facebook.react',module:'react-native-locale-detector'
+//     exclude group: 'com.facebook.react',module:'react-native-vector-icons'
+//     exclude group: 'com.facebook.react',module:'react-native-async-storage'
+//     exclude group: 'com.facebook.react',module:'react-native-community_netinfo'
+//     exclude group: 'com.facebook.react',module:'react-native-svg'
+//     exclude group: 'com.facebook.react', module:'react-native-gesture-handler'
+//     exclude group: 'com.facebook.react',module:'react-native-fetch-blob'
+//     exclude group: 'com.facebook.react',module:'react-native-webview'
+//     exclude group: 'com.facebook.react',module:'react-native-linear-gradient'
+//     exclude group: 'com.facebook.react',module:'react-native-sound'
+//     exclude group: 'com.facebook.react',module:'react-native-add-calendar-event'
+}
+```
+
+If you are having problems -> Suggestion: add 'tools:replace="android:exported"' to <provider> element at AndroidManifest.xml to override.
+
+Please add the below code in manifest.xml
+
+```
+    <provider
+        android:name="com.reactnativecommunity.webview.RNCWebViewFileProvider"
+        android:authorities="${applicationId}.fileprovider"
+        android:enabled="false"
+        android:exported="true"
+        tools:replace="android:authorities,android:exported">
+    </provider>
+```
 
 ## REST API client
 
