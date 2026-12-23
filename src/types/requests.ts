@@ -603,7 +603,7 @@ export interface SaveOneDriveTokenRequest extends RequestBody {
 
 /** POST meeting/archivemeeting (meetings) */
 export interface ArchiveMeetingRequest extends RequestBody {
-  id: number | string;
+  id?: number | string;
   meeting_id?: number | string;
   send_calendar_invite?: JsonValue;
 }

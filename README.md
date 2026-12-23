@@ -589,7 +589,7 @@ try {
 | `scheduleMeeting()` | `POST /api/v1.2/meeting/schedulemeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_meridiem`, `meeting_name`, `meeting_time`, `passcode`, `timezone` |
 | `editMeeting()` | `POST /api/v1.2/meeting/editmeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `timezone` |
 | `viewMeeting()` | `POST /api/v1.2/meeting/viewmeeting` | `meeting_id` |
-| `archiveMeeting()` | `POST /api/v1.2/meeting/archivemeeting` | `id` |
+| `archiveMeeting()` | `POST /api/v1.2/meeting/archivemeeting` | `id` or `meeting_id` |
 | `archivedMeetings()` | `POST /api/v1.2/meeting/archivmeetinglist` | – |
 | `editPersonalMeeting()` | `POST /api/v1.2/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` |
 | `cancelMeeting()` | `POST /api/v1.2/meeting/cancelmeeting` | `meeting_id` |

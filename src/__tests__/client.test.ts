@@ -801,6 +801,18 @@ describe('MeetHourClient', () => {
     expect(cfg.transformResponse[0]('{"a":1}')).toBe('{"a":1}');
     spy.mockRestore();
   });
+
+  it('TC58 archiveMeeting with only meeting_id is sent (the portal takes id or meeting_id)', async () => {
+    const transport = fakeTransport(ok());
+    const client = new MeetHourClient({ accessToken: 't', transport });
+
+    await client.archiveMeeting({ meeting_id: 'MH123' });
+
+    expect(transport.calls[0].url).toBe(
+      'https://api.meethour.io/api/v1.2/meeting/archivemeeting'
+    );
+    expect(transport.calls[0].body).toEqual({ meeting_id: 'MH123' });
+  });
 });
 
 describe('ApiServices (2.0.x static API, deprecated)', () => {

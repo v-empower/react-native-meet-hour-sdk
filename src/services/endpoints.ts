@@ -699,8 +699,8 @@ export const ENDPOINTS = {
     path: 'meeting/archivemeeting',
     versioned: true,
     auth: true,
-    required: ['id'],
-    optional: ['meeting_id', 'send_calendar_invite'],
+    required: [],
+    optional: ['id', 'meeting_id', 'send_calendar_invite'],
   },
   archivedMeetings: {
     module: 'meetings',
