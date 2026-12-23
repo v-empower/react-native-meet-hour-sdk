@@ -1286,28 +1286,28 @@ export class MeetHourClient {
     return this.call<T>('listWebinarPayments', body);
   }
 
-  /** POST webinar/participants/list · available once portal PR #1581 is deployed */
+  /** POST webinar/participants/list */
   listParticipants<T = MeetHourResponse>(
     body: ListParticipantsRequest = {}
   ): Promise<T> {
     return this.call<T>('listParticipants', body);
   }
 
-  /** POST webinar/participants/add · required: name, role · available once portal PR #1581 is deployed */
+  /** POST webinar/participants/add · required: name, role */
   addParticipant<T = MeetHourResponse>(
     body: AddParticipantRequest
   ): Promise<T> {
     return this.call<T>('addParticipant', body);
   }
 
-  /** POST webinar/participants/update · available once portal PR #1581 is deployed */
+  /** POST webinar/participants/update */
   updateParticipant<T = MeetHourResponse>(
     body: UpdateParticipantRequest = {}
   ): Promise<T> {
     return this.call<T>('updateParticipant', body);
   }
 
-  /** POST webinar/participants/remove · available once portal PR #1581 is deployed */
+  /** POST webinar/participants/remove */
   removeParticipant<T = MeetHourResponse>(
     body: RemoveParticipantRequest = {}
   ): Promise<T> {

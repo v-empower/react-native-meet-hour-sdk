@@ -10,8 +10,6 @@ export interface EndpointDefinition {
   multipart?: readonly string[];
   optional: readonly string[];
   path: string;
-  /** Set while the portal change behind the endpoint is not deployed yet. */
-  pending?: string;
   required: readonly string[];
   /** 'text': the body is returned as a string (CSV), not decoded JSON. */
   response?: 'text';
@@ -1308,7 +1306,6 @@ export const ENDPOINTS = {
     auth: true,
     required: [],
     optional: ['room', 'meeting_id'],
-    pending: 'portal PR #1581',
   },
   addParticipant: {
     module: 'webinars',
@@ -1325,7 +1322,6 @@ export const ENDPOINTS = {
       'id',
       'notify',
     ],
-    pending: 'portal PR #1581',
   },
   updateParticipant: {
     module: 'webinars',
@@ -1344,7 +1340,6 @@ export const ENDPOINTS = {
       'name',
       'notify',
     ],
-    pending: 'portal PR #1581',
   },
   removeParticipant: {
     module: 'webinars',
@@ -1354,7 +1349,6 @@ export const ENDPOINTS = {
     auth: true,
     required: [],
     optional: ['room', 'meeting_id', 'participant_id', 'email', 'notify'],
-    pending: 'portal PR #1581',
   },
   meetingAnalyticsV13: {
     module: 'analytics',

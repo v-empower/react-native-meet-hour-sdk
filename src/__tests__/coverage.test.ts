@@ -15,7 +15,6 @@ interface SpecEndpoint {
   name: string;
   optional: string[];
   path: string;
-  pending?: string;
   required: string[];
   response?: string;
   versioned: boolean;
@@ -95,7 +94,6 @@ describe('coverage of spec/endpoints.json', () => {
         required: ep.required,
         versioned: ep.versioned,
         ...(ep.multipart ? { multipart: ep.multipart } : {}),
-        ...(ep.pending ? { pending: ep.pending } : {}),
         ...(ep.response ? { response: ep.response } : {}),
       });
     }

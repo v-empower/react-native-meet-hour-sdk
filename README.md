@@ -250,14 +250,12 @@ try {
 | `importRegistrants()` | `POST /api/v1.2/webinar/registrants/import` | `registrants` and/or `contact_group_id` |
 | `exportRegistrants()` | `POST /api/v1.2/webinar/registrants/export` | returns the CSV as a string |
 | `listWebinarPayments()` | `POST /api/v1.2/webinar/payments/list` | – |
-| `listParticipants()` ¹ | `POST /api/v1.2/webinar/participants/list` | – |
-| `addParticipant()` ¹ | `POST /api/v1.2/webinar/participants/add` | `name`, `role` |
-| `updateParticipant()` ¹ | `POST /api/v1.2/webinar/participants/update` | `participant_id` or `email` |
-| `removeParticipant()` ¹ | `POST /api/v1.2/webinar/participants/remove` | `participant_id` or `email` |
+| `listParticipants()` | `POST /api/v1.2/webinar/participants/list` | – |
+| `addParticipant()` | `POST /api/v1.2/webinar/participants/add` | `name`, `role` |
+| `updateParticipant()` | `POST /api/v1.2/webinar/participants/update` | `participant_id` or `email` |
+| `removeParticipant()` | `POST /api/v1.2/webinar/participants/remove` | `participant_id` or `email` |
 
 Every webinar method takes the webinar as `room` or `meeting_id`. `scheduleWebinar()` also takes `registration` (the same settings as `updateRegistration()`, without price, reminders and banner) and `notify` (e-mail the people you add; default false). Prices are sent in major units (`19.99`); responses report minor units.
-
-¹ Available once Meet Hour deploys webinar participants (portal PR #1581); until then the API answers 404.
 
 **Files in React Native:** pass `{ uri, name, type }`, as from an image or document picker, in `banner` or `file`. The request is then sent as `multipart/form-data`, with nested fields in bracket notation and booleans as `1`/`0`; without a file it is JSON. React Native's `Blob` can't be built from bytes, so `Uint8Array` / `ArrayBuffer` values work only on the web. An empty list can't be expressed in a form: send it in a call without a file.
 

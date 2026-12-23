@@ -263,18 +263,14 @@ function appendFile(form: FormData, key: string, value: unknown): void {
   // FormData and Blob are typed differently by the DOM and by React Native (whose append takes
   // two arguments and whose Blob is built from strings and blobs), so they go through these
   // loose types. React Native's Blob cannot be built from bytes: pass { uri, name, type } there.
+  type LooseForm = { append: (n: string, v: unknown, f?: string) => void };
+  type BlobOptions = ConstructorParameters<typeof Blob>[1];
   const append = (name: string, part: unknown, filename?: string): void =>
-    (
-      form as unknown as {
-        append(n: string, v: unknown, f?: string): void;
-      }
-    ).append(name, part, filename);
+    (form as unknown as LooseForm).append(name, part, filename);
   const blobOf = (data: unknown, type?: string): Blob =>
     new Blob(
       [data] as unknown as Blob[],
-      (type ? { type } : undefined) as unknown as ConstructorParameters<
-        typeof Blob
-      >[1]
+      (type ? { type } : undefined) as unknown as BlobOptions
     );
 
   if (typeof Blob !== 'undefined' && value instanceof Blob) {
