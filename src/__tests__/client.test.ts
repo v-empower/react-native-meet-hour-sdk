@@ -835,15 +835,37 @@ describe('ApiServices (2.0.x static API, deprecated)', () => {
     expect(JSON.parse(cfg.data)).toEqual({ limit: 5, page: 1 });
   });
 
-  it('TC22 static methods log and resolve undefined on failure, as before', async () => {
+  it('TC22 static methods throw MeetHourApiError with status, data and endpoint', async () => {
     spy.mockResolvedValue({
-      data: { message: 'nope', success: false },
-      status: 500,
+      data: { message: 'Unauthenticated.', success: false },
+      status: 401,
     });
-    await expect(
-      ApiServices.viewMeeting('tok', { meeting_id: 'x' })
-    ).resolves.toBeUndefined();
-    expect(logSpy).toHaveBeenCalled();
+    const error = await ApiServices.upcomingMeetings('bad', {
+      limit: 10,
+      page: 1,
+    }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(MeetHourApiError);
+    expect(error.status).toBe(401);
+    expect(error.message).toBe('Unauthenticated.');
+    expect(error.data).toEqual({ message: 'Unauthenticated.', success: false });
+    expect(error.endpoint).toBe('upcomingMeetings');
+    expect(logSpy).not.toHaveBeenCalled();
+  });
+
+  it('TC22b static methods throw MeetHourApiError on a network error', async () => {
+    spy.mockRejectedValue(new Error('Network Error'));
+    const error = await ApiServices.timezone('tok').catch((e) => e);
+
+    expect(error).toBeInstanceOf(MeetHourApiError);
+    expect(error.status).toBe(0);
+    expect(error.code).toBe('network_error');
+    expect(error.message).toBe('Network Error');
+    expect(error.endpoint).toBe('getTimezones');
+    expect(spy.mock.calls[0][0].url).toBe(
+      'https://api.meethour.io/api/v1.2/getTimezone'
+    );
+    expect(spy.mock.calls[0][0].headers.Authorization).toBe('Bearer tok');
   });
 
   it('TC23 every 2.0.x static method is kept', () => {

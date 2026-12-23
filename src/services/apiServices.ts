@@ -1323,23 +1323,43 @@ export class MeetHourClient {
 }
 
 /**
- * Runs a 2.0.x-style call: a throwaway client with the given token. Errors are logged and
- * resolve to `undefined`, as 2.0.x did.
+ * Runs a 2.0.x-style call: a throwaway client with the given token. Failures throw a
+ * {@link MeetHourApiError} that also has `data` (the API's JSON body) and `endpoint` (the
+ * method name). A request that got no answer (network error, timeout) throws one too, with
+ * `status` 0, `code` `network_error` and the original error as `cause`.
  *
  * @param {string} token - Access token.
+ * @param {string} name - The client method, reported as `endpoint`.
  * @param {Function} fn - The call.
  * @returns {Promise<any>}
  */
 async function legacyCall(
   token: string,
+  name: EndpointName,
   fn: (client: MeetHourClient) => Promise<any>
 ): Promise<any> {
   try {
     return await fn(new MeetHourClient({ accessToken: token || undefined }));
   } catch (error) {
-    console.log(error);
+    if (error instanceof MeetHourApiError) {
+      throw Object.assign(error, { data: error.body, endpoint: name });
+    }
+    const wrapped = new MeetHourApiError(
+      error instanceof MeetHourNetworkError &&
+        error.originalError instanceof Error
+        ? error.originalError.message
+        : error instanceof Error
+          ? error.message
+          : 'Meet Hour API request failed.',
+      { code: 'network_error', status: 0 }
+    );
 
-    return undefined;
+    Object.defineProperty(wrapped, 'cause', {
+      configurable: true,
+      value: error,
+      writable: true,
+    });
+    throw Object.assign(wrapped, { data: undefined, endpoint: name });
   }
 }
 
@@ -1347,12 +1367,12 @@ async function legacyCall(
  * The 2.0.x static API, kept so existing code keeps working.
  *
  * @deprecated Use {@link MeetHourClient}: `new MeetHourClient({ accessToken }).scheduleMeeting(body)`.
- * These static methods log failures and resolve to `undefined` instead of throwing.
+ * These static methods throw {@link MeetHourApiError} (with `data` and `endpoint`) on failure.
  */
 class ApiServices {
   /** @deprecated Use `new MeetHourClient().login(body)` (backend only). */
   static async login(body: LoginType): Promise<any> {
-    return legacyCall('', (c) => c.login(body as LoginRequest));
+    return legacyCall('', 'login', (c) => c.login(body as LoginRequest));
   }
 
   /** @deprecated Use `MeetHourClient#refreshToken`. */
@@ -1360,41 +1380,47 @@ class ApiServices {
     token: string,
     body: RefreshTokenType
   ): Promise<any> {
-    return legacyCall(token, (c) =>
+    return legacyCall(token, 'refreshToken', (c) =>
       c.refreshToken(body as RefreshTokenRequest)
     );
   }
 
   /** @deprecated Use `MeetHourClient#getUserDetails`. */
   static async userDetails(token: string): Promise<any> {
-    return legacyCall(token, (c) => c.getUserDetails());
+    return legacyCall(token, 'getUserDetails', (c) => c.getUserDetails());
   }
 
   /** @deprecated Use `MeetHourClient#generateJwt`. */
   static async generateJwt(token: string, body: GenerateJwtType): Promise<any> {
-    return legacyCall(token, (c) => c.generateJwt(body as GenerateJwtRequest));
+    return legacyCall(token, 'generateJwt', (c) =>
+      c.generateJwt(body as GenerateJwtRequest)
+    );
   }
 
   /** @deprecated Use `MeetHourClient#addContact`. */
   static async addContact(token: string, body: AddContactType): Promise<any> {
-    return legacyCall(token, (c) => c.addContact(body as AddContactRequest));
+    return legacyCall(token, 'addContact', (c) =>
+      c.addContact(body as AddContactRequest)
+    );
   }
 
   /** @deprecated Use `MeetHourClient#getTimezones`. */
   static async timezone(token: string): Promise<any> {
-    return legacyCall(token, (c) => c.getTimezones());
+    return legacyCall(token, 'getTimezones', (c) => c.getTimezones());
   }
 
   /** @deprecated Use `MeetHourClient#listContacts`. */
   static async contactsList(token: string, body: ContactsType): Promise<any> {
-    return legacyCall(token, (c) =>
+    return legacyCall(token, 'listContacts', (c) =>
       c.listContacts(body as ListContactsRequest)
     );
   }
 
   /** @deprecated Use `MeetHourClient#editContact`. */
   static async editContact(token: string, body: EditContactType): Promise<any> {
-    return legacyCall(token, (c) => c.editContact(body as EditContactRequest));
+    return legacyCall(token, 'editContact', (c) =>
+      c.editContact(body as EditContactRequest)
+    );
   }
 
   /** @deprecated Use `MeetHourClient#scheduleMeeting`. */
@@ -1402,7 +1428,7 @@ class ApiServices {
     token: string,
     body: ScheduleMeetingType
   ): Promise<any> {
-    return legacyCall(token, (c) =>
+    return legacyCall(token, 'scheduleMeeting', (c) =>
       c.scheduleMeeting(body as ScheduleMeetingRequest)
     );
   }
@@ -1412,7 +1438,9 @@ class ApiServices {
     token: string,
     body: { limit: number; page: number }
   ): Promise<any> {
-    return legacyCall(token, (c) => c.upcomingMeetings(body));
+    return legacyCall(token, 'upcomingMeetings', (c) =>
+      c.upcomingMeetings(body)
+    );
   }
 
   /** @deprecated Use `MeetHourClient#archiveMeeting`. */
@@ -1420,7 +1448,7 @@ class ApiServices {
     token: string,
     body: { id?: number }
   ): Promise<any> {
-    return legacyCall(token, (c) =>
+    return legacyCall(token, 'archiveMeeting', (c) =>
       c.archiveMeeting(body as ArchiveMeetingRequest)
     );
   }
@@ -1430,7 +1458,7 @@ class ApiServices {
     token: string,
     body: { limit: number; page: number }
   ): Promise<any> {
-    return legacyCall(token, (c) => c.missedMeetings(body));
+    return legacyCall(token, 'missedMeetings', (c) => c.missedMeetings(body));
   }
 
   /** @deprecated Use `MeetHourClient#completedMeetings`. */
@@ -1438,12 +1466,16 @@ class ApiServices {
     token: string,
     body: { limit: number; page: number }
   ): Promise<any> {
-    return legacyCall(token, (c) => c.completedMeetings(body));
+    return legacyCall(token, 'completedMeetings', (c) =>
+      c.completedMeetings(body)
+    );
   }
 
   /** @deprecated Use `MeetHourClient#editMeeting`. */
   static async editMeeting(token: string, body: EditMeetingType): Promise<any> {
-    return legacyCall(token, (c) => c.editMeeting(body as EditMeetingRequest));
+    return legacyCall(token, 'editMeeting', (c) =>
+      c.editMeeting(body as EditMeetingRequest)
+    );
   }
 
   /** @deprecated Use `MeetHourClient#viewMeeting`. */
@@ -1451,7 +1483,7 @@ class ApiServices {
     token: string,
     body: { meeting_id: string }
   ): Promise<any> {
-    return legacyCall(token, (c) => c.viewMeeting(body));
+    return legacyCall(token, 'viewMeeting', (c) => c.viewMeeting(body));
   }
 
   /** @deprecated Use `MeetHourClient#listRecordings`. */
@@ -1459,7 +1491,7 @@ class ApiServices {
     token: string,
     body: RecordingsList
   ): Promise<any> {
-    return legacyCall(token, (c) =>
+    return legacyCall(token, 'listRecordings', (c) =>
       c.listRecordings(body as ListRecordingsRequest)
     );
   }

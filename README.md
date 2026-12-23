@@ -16,7 +16,7 @@ Example Project is here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/t
 
 ### Steps to Use Meet Hour React Native SDK Example
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Go to the dashboard and then click on developers menu.
 3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code src/constants/index.js
 4. On Home page Click on Get Access Token
@@ -45,6 +45,13 @@ npm run ios
 - The conference view needs the React Native versions supported by the native Meet Hour SDKs (Android `meet-hour-sdk`, iOS `MeetHourSDK`); they're unchanged in this release. The REST client is plain TypeScript with no native code, so it works wherever the SDK runs. Development and CI use the latest React Native (0.89) and React (19.3).
 - Node 22 or newer to build.
 
+## Conference view
+
+- `MeetHour.launchMeetHourView(options)` (or its alias `MeetHour.launch`) opens the meeting and resolves once it ends and the view is dismissed. On iOS it is presented full screen from the top-most view controller, so your app doesn't need a navigation controller as its root. It rejects if a meeting is already open or `room` is empty.
+- `featureFlags` (for example `{ 'pip.enabled': true }`) are passed to the native SDK on Android and iOS.
+- iOS: set the deployment target in your Podfile and in Xcode to 15.1 or above (the Meet Hour iOS framework needs iOS 15.1).
+- Android: add `maven { url "https://repo.meethour.io/maven/releases/" }` next to `google()` and `mavenCentral()` (in `settings.gradle` on current React Native, or `allprojects.repositories` in `android/build.gradle` on older projects; `jcenter()` is shut down), and set `minSdkVersion` to 24 or above. No `bundleAssetName` / `getBundleAssetName` changes are needed.
+
 ## REST API client
 
 `MeetHourClient` covers every public endpoint of the Meet Hour API v1.2 (114 endpoints): meetings (including recurring occurrences and cancel), join tokens, contacts and groups, hosts, recordings and transcriptions, storage and live-stream settings, analytics, notifications, subscriptions and webinars (with registration, registrants, payments and participants). It's the same client as the React web SDK.
@@ -70,7 +77,7 @@ try {
 - Options: `baseUrl` (default `https://api.meethour.io`), `apiVersion` (`v1.2`), `timeout` (30 s), `accessToken`, and `refreshToken` + `clientId` + `clientSecret` for one automatic refresh after a 401 (server-side use only).
 - Every method is on its group (`client.meetings.cancelMeeting()`) and on the client (`client.cancelMeeting()`). Missing required fields throw `MeetHourValidationError` before anything is sent. API errors throw `MeetHourApiError` (`status`, `code`, `message`, `errors`, `body`), and connection failures throw `MeetHourNetworkError`.
 - `weeklyWeekDays` (weekly recurrence) is an array of weekdays, 1 = Sunday … 7 = Saturday.
-- The 3.0 static `ApiServices` still works with the same methods.
+- The 3.0 static `ApiServices` still works with the same methods. Its calls now throw `MeetHourApiError` (with the API's JSON body in `data` and the method name in `endpoint`; `status` 0 when the API couldn't be reached) instead of logging the error and resolving with `undefined`, so wrap them in `try/catch`.
 
 ### Methods
 
