@@ -3,6 +3,7 @@
 ## 3.1.0 - 2026-12-22
 
 ### Added
+- Native SDKs: iOS `MeetHourSDK/ReactNative` 5.0.31 (CocoaPods), Android `meet-hour-sdk` 5.0.27.
 - `MeetHourClient`: all 114 public endpoints of the Meet Hour API v1.2, grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`, and also available directly on the client. It's the same client as the React web SDK 2.1. New endpoints include hosts, groups and bulk contacts, cancel meeting and recurring occurrences, add participants, transcriptions, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, subscription management and webinars.
 - Webinar registration (portal PR #1576): `viewRegistration`, `updateRegistration`, `uploadRegistrationMedia`, `viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail`, `importRegistrants`, `exportRegistrants` (returns the CSV as a string) and `listWebinarPayments`; `scheduleWebinar` takes `registration` and `notify`. Typed settings: `WebinarRegistrationSettings`, `WebinarRegistrationQuestion`, `WebinarLanding`, `WebinarPrice` (major units), `WebinarReminderOffset`, `WebinarRegistrantInput`.
 - Webinar participants (`listParticipants`, `addParticipant`, `updateParticipant`, `removeParticipant`, portal PR #1581).
