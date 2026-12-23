@@ -7,9 +7,7 @@ export interface UserObjectType {
 export default interface ScheduleMeetingType {
   agenda?: string;
   attend?:
-    | Array<number>
-    | Array<UserObjectType>
-    | Array<UserObjectType | number>;
+    Array<number> | Array<UserObjectType> | Array<UserObjectType | number>;
   default_recording_storage?: string;
   duration_hr?: number;
   duration_min?: number;
@@ -19,9 +17,7 @@ export default interface ScheduleMeetingType {
   end_times?: number;
   groups?: Array<number | string>;
   hostusers?:
-    | Array<number>
-    | Array<UserObjectType>
-    | Array<UserObjectType | number>;
+    Array<number> | Array<UserObjectType> | Array<UserObjectType | number>;
   instructions?: string;
   is_recurring?: number;
   is_show_portal?: number;
@@ -37,9 +33,15 @@ export default interface ScheduleMeetingType {
   monthlyByWeekdayIndex?: string;
   options?: Array<string>;
   passcode: string;
+  /** Presentation mode: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563. */
+  presentation_mode?: 0 | 1 | null;
   recurring_type?: string;
   repeat_interval?: number;
   send_calendar_invite?: number;
+  /** Share audio: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563. */
+  share_audio?: 0 | 1 | null;
+  /** Share video: 1 on, 0 off. Omitted turns it on. Needs the portal change from #1563. */
+  share_video?: 0 | 1 | null;
   timezone: string;
-  weeklyWeekDays?: number;
+  weeklyWeekDays?: number[];
 }

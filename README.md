@@ -5,7 +5,7 @@ Meet Hour Example project for React Native with APIs
 [Meet Hour - HD Quality free video conference solution](https://meethour.io)
 Meet Hour offers HD video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
 
-### NPM package (Latest version - 3.0.46)
+### NPM package (latest version: 3.1.0)
 
 ```
 https://www.npmjs.com/package/react-native-meet-hour-sdk
@@ -16,7 +16,7 @@ Example Project is here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/t
 
 ### Steps to Use Meet Hour React Native SDK Example
 
-1. Go to meethour.io and signup for Developer or Higher plan. Currently we offer 28 days free trial.
+1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
 2. Go to the dashboard and then click on developers menu.
 3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code src/constants/index.js
 4. On Home page Click on Get Access Token
@@ -40,429 +40,86 @@ npm run ios
 ![](screenshot.png)
 
 
-### API End Points Supported
+## Requirements
 
-1. To Get Access Token Endpoint : => https://docs.v-empower.com/docs/MeetHour-API/a44a7d7669f91-user-login-get-access-token
+- The conference view needs the React Native versions supported by the native Meet Hour SDKs (Android `meet-hour-sdk`, iOS `MeetHourSDK`); they're unchanged in this release. The REST client is plain TypeScript with no native code, so it works wherever the SDK runs. Development and CI use the latest React Native (0.89) and React (19.3).
+- Node 22 or newer to build.
 
-   ```
-       ApiServices.login({
-               grant_type, client_id, client_secret, username, password
-           });
-   ```
+## Conference view
 
-   => You have to pass respective values in the argument section. Hence, to get desired response.
+You can join a meeting in two ways:
 
-2. To schedule a meeting: => https://docs.v-empower.com/docs/MeetHour-API/2de4b757a6312-meeting-schedule-meeting
+- **Mode 1, native controller:** `MeetHour.launchMeetHourView(options)` (or its alias `MeetHour.launch(options)`) opens the meeting full screen on top of your app. The promise resolves once the meeting ends and the screen is dismissed. On iOS it is presented from the top-most view controller, so your app doesn't need a navigation controller as its root. It rejects if a meeting is already open or `room` is empty. Recommended on Android if you need screen sharing.
+- **Mode 2, React Native view:** render `<MeetHourView options={...} />` inside your own screen.
 
-   ```
-       ApiServices. scheduleMeeting(token: string, body: ScheduleMeetingType)
+`MeetHour.hangUp()` makes the local participant leave the current meeting. `featureFlags` (for example `{ 'pip.enabled': true }`) are passed to the native SDK on Android and iOS in both modes.
 
-           type ScheduleMeetingType {
-                   agenda?: string;
-                   attend?:
-                       | Array<number>
-                       | Array<UserObjectType>
-                       | Array<UserObjectType | number>;
-                   default_recording_storage?: string;
-                   duration_hr?: number;
-                   duration_min?: number;
-                   enable_pre_registration?: number;
-                   endBy?: string;
-                   end_date_time?: string;
-                   end_times?: number;
-                   groups?: Array<number | string>;
-                   hostusers?:
-                       | Array<number>
-                       | Array<UserObjectType>
-                       | Array<UserObjectType | number>;
-                   instructions?: string;
-                   is_recurring?: number;
-                   is_show_portal?: number;
-                   meeting_agenda?: string;
-                   meeting_date: string;
-                   meeting_meridiem: string;
-                   meeting_name: string;
-                   meeting_time: string;
-                   meeting_topic?: string;
-                   monthlyBy?: string;
-                   monthlyByDay?: string;
-                   monthlyByWeekday?: string;
-                   monthlyByWeekdayIndex?: string;
-                   options?: Array<string>;
-                   passcode: string;
-                   recurring_type?: string;
-                   repeat_interval?: number;
-                   send_calendar_invite?: number;
-                   timezone: string;
-                   weeklyWeekDays?: number;
-               };
+### Usage
 
-
-       type UserObjectType {
-               email?: string;
-               first_name?: string;
-               last_name?: string;
-           }
-   ```
-
-3. To Generate JWT Token Endpoint => https://docs.v-empower.com/docs/MeetHour-API/b7e3d0ab3906f-generate-jwt
-
-   ```
-       ApiServices.generateJwt(token: string, body: GenerateJwtType)
-
-      type GenerateJwtType {
-               config?: {
-               disableDeepLinking?: string;
-               dropboxappKey?: string;
-               dropboxredirectURI?: string;
-               enableClosePage?: string;
-               enableWelcomePage?: string;
-               fileRecordingsEnabled?: boolean;
-               liveStreamingEnabled?: boolean;
-               p2penabled?: boolean;
-               requireDisplayName?: string;
-               resolution?: number;
-               startAudioMuted?: number;
-               videoheightideal?: number;
-               videoheightmax?: number;
-               videoheightmin?: number;
-               videowidthideal?: number;
-               videowidthmax?: number;
-               videowidthmin?: number;
-               };
-               contact_id?: number;
-               meeting_id: string;
-               ui_config?: {
-               ANDROID_APP_PACKAGE?: string;
-               APP_NAME?: string;
-               APP_SCHEME?: string;
-               BRAND_WATERMARK_BACKGROUND?: string;
-               DEFAULT_LOGO_URL?: string;
-               ENABLE_MOBILE_BROWSER?: string;
-               HIDE_DEEP_LINKING_LOGO?: string;
-               MEET_HOUR_WATERMARK_LINK?: string;
-               MOBILE_APP_PROMO?: string;
-               MOBILE_DOWNLOAD_LINK_ANDROID?: string;
-               MOBILE_DOWNLOAD_LINK_IOS?: string;
-               NATIVE_APP_NAME?: string;
-               PROVIDER_NAME?: string;
-               SHOW_MEET_HOUR_WATERMARK?: string;
-               disablePrejoinFooter?: string;
-               disablePrejoinHeader?: string;
-               toolbar_buttons?: Array<string>;
-               };
-           };
-   ```
-
-4. To fetch User Details: => https://docs.v-empower.com/docs/MeetHour-API/ff9d0e37d9191-user-details
-
-   ```
-       ApiServices.userDetails(token: string)
-   ```
-
-5. To fetch access Token using Refresh Token: => https://docs.v-empower.com/docs/MeetHour-API/d851be1af9804-get-access-token-using-refresh-token
-
-   ```
-       ApiServices.getRefreshToken(token: string, body: RefreshTokenType)
-
-       type RefreshTokenType {
-               client_id: string;
-               client_secret: string;
-               grant_type: string;
-               refresh_token: string;
-       }
-   ```
-
-6. To add a contact in Meet Hour database: => https://docs.v-empower.com/docs/MeetHour-API/bd1e416413e8c-add-contact
-
-   ```
-       ApiServices.addContact(token: string, body: AddContactType)
-
-       type AddContactType {
-               country_code?: string;
-               email: string;
-               firstname: string;
-               image?: string;
-               is_show_portal?: boolean;
-               lastname?: string;
-               phone?: string;
-           }
-   ```
-
-7. To get Timezones of various countries: => https://docs.v-empower.com/docs/MeetHour-API/c688c29bce9b9-timezone-list
-
-   ```
-       ApiServices.timezone(token: string)
-
-   ```
-
-8. To get list of all the contacts in your Meet Hour account: => https://api.meethour.io/api/{version}/customer/contacts
-
-   ```
-       ApiServices.contactsList(token: string, body: ContactsType)
-
-       type ContactsType {
-               exclude_hosts: number;
-               limit: number;
-               page: number;
-           }
-
-   ```
-
-9. To make changes in the existing contact details: => https://docs.v-empower.com/docs/MeetHour-API/28cae9187d215-edit-contact
-
-   ````
-    ApiServices.editContact(token: string, body: EditContactType)
-
-    type EditContactType {
-            contact_id: number;
-            country_code: string;
-            email: string;
-            firstname: string;
-            image: string;
-            is_show_portal: boolean;
-            lastname: string;
-            phone: string;
-        }
-
-    ```
-
-   ````
-
-10. To get Upcoming Meetings: => https://docs.v-empower.com/docs/MeetHour-API/31df88388416d-upcoming-meetings
-
-    ```
-        ApiServices.upcomingMeetings(token: string, body: {
-            limit: number;
-            page: number;
-        })
-    ```
-
-11. To archive a meeting: => https://docs.v-empower.com/docs/MeetHour-API/1dd64523cc6bf-archive-meeting
-
-    ```
-        ApiServices.archiveMeeting(
-                token: string,
-                body: {
-                    id?: number;
-            })
-    ```
-
-12. To get the details of a missed meeting: => https://docs.v-empower.com/docs/MeetHour-API/92998e2dda102-missed-meetings
-
-    ```
-        ApiServices.missedMeetings(
-            token: string,
-            body: {
-                limit: number;
-                page: number;
-            })
-    ```
-
-13. To get completed meetings: => https://docs.v-empower.com/docs/MeetHour-API/aa9ef6a678250-completed-meetings
-
-    ```
-        ApiServices.completedMeetings(
-            token: string,
-            body: {
-            limit: number;
-            page: number;
-            })
-    ```
-
-14. To edit an existing meeting: => https://docs.v-empower.com/docs/MeetHour-API/5dedde36380b4-meeting-edit-meeting
-
-    ```
-        ApiServices.editMeeting(token: string, body: EditMeetingType)
-
-        type EditMeeting {
-            agenda?: string;
-            attend?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            duration_hr?: number;
-            duration_min?: number;
-            enable_pre_registration?: number;
-            endBy?: string;
-            end_date_time?: string;
-            groups?: Array<number>;
-            hostusers?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            instructions?: string;
-            is_recurring?: number;
-            is_show_portal?: number;
-            meeting_agenda?: string;
-            meeting_date?: string;
-            meeting_id: string;
-            meeting_meridiem?: string;
-            meeting_name?: string;
-            meeting_time?: string;
-            meeting_topic?: string;
-            old_attend?:
-                | Array<number>
-                | Array<UserObjectType>
-                | Array<number & UserObjectType>;
-            options?: Array<string>;
-            passcode?: string;
-            recurring_type?: string;
-            repeat_interval?: number;
-            timezone?: string;
-        }
-
-        type UserObjectType {
-            email?: string;
-            first_name?: string;
-            last_name?: string;
-        }
-    ```
-
-15. To view a meeting: => https://docs.v-empower.com/docs/MeetHour-API/7e9a0a1e0da7f-meeting-view-meeting
-
-    ```
-        ApiServices.viewMeeting(
-            token: string,
-            body: { meeting_id: string }
-            )
-    ```
-
-16. To get all the recordings list: => https://docs.v-empower.com/docs/MeetHour-API/ce7c4fd8cae7e-recording-list
-
-    ```
-        ApiServices.recordingsList(token: string, body: RecordingsList)
-
-        type RecordingsList {
-            filter_by: string;
-            limit: number;
-            page: number;
-        }
-    ```
-
-## Usage
-
-In this SDK, you can make APIs calls and allow join the conference in Native View or React Native View.
+Get the access token from your own backend (see [REST API client](#rest-api-client)): don't ship the client secret in the app.
 
 ```jsx
-import MeetHour, {MeetHourView, ApiServices} from 'react-native-meet-hour-sdk';
-import React, {useState, useEffect} from 'react';
-import {
-  StyleSheet,
-  View,
-  Pressable,
-  Text,
-  Platform,
-  Alert
-} from 'react-native';
+import MeetHour, { MeetHourView, MeetHourClient } from 'react-native-meet-hour-sdk';
+import React, { useState } from 'react';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
-const loginBody = {
-  client_id: '',
-  client_secret:
-    '',
-  username: '',
-  password: '',
-};
+const client = new MeetHourClient({ accessToken: 'ACCESS_TOKEN_FROM_YOUR_BACKEND' });
 
-const ScheduleBody = {
-  meeting_name: 'Quick Meeting',
-  agenda: '',
-  passcode: '123456',
-  meeting_date: '23-02-2025', // Make sure you give a future date for this parameter
-  meeting_time: '11:30',
-  meeting_meridiem: 'AM',
-  timezone: 'Asia/Kolkata',
-  instructions: 'Team call',
-  is_show_portal: 0,
-  options: ['ALLOW_GUEST', 'JOIN_ANYTIME'],
-  // attend: [] // Pass the values as per documentation.
-  // hostusers: []
-};
+async function prepareMeeting() {
+  const scheduled = await client.meetings.scheduleMeeting({
+    meeting_name: 'Quick Meeting',
+    passcode: '123456',
+    meeting_date: '23-02-2027', // DD-MM-YYYY, a future date
+    meeting_time: '11:30',
+    meeting_meridiem: 'AM',
+    duration_hr: 1,
+    duration_min: 0,
+    timezone: 'Asia/Kolkata',
+    instructions: 'Team call',
+    options: ['ALLOW_GUEST', 'JOIN_ANYTIME'],
+  });
+  const { meeting_id, pcode } = scheduled.data;
+  const { jwt } = await client.meetings.generateJwt({ meeting_id });
 
-let getJWTBody = {
-  meeting_id: '',
-};
+  return {
+    room: meeting_id,
+    token: jwt, // JWT for this participant
+    pcode, // meeting password, from scheduleMeeting or viewMeeting
+    audioMuted: false,
+    videoMuted: false,
+    prejoinPageEnabled: false,
+    brandedURLForInvite: 'https://your.branded.url',
+    disableInviteFunctions: true,
+    userInfo: { displayName: 'Jane Doe', email: 'jane@example.com' },
+    featureFlags: { 'pip.enabled': true },
+  };
+}
 
-const conferenceOptions = {
-  room: '',
-  token: '', // JWT Token
-  pcode: '', //Dynamic Password of Conference. Will get from Schedule API & ViewMeeting APIs
-  audioMuted: false,
-  videoMuted: false,
-  prejoinPageEnabled: false, // Make it true to Skip PrejoinPage
-  brandedURLForInvite: 'https://your.branded.url', // Setup your branded URL
-  disableInviteFunctions: true, // To disable invite functions in Mobile SDK.
-};
+export default function App() {
+  const [options, setOptions] = useState(null);
 
-function App() {
-  const [showMeetHourView, setShowMeetHourView] = useState(false);
-
-  useEffect(() => {
-    if (conferenceOptions.room !== '') {
-      if (Platform.OS === 'android') {
-        startMeetHourAsNativeController(); // Recommeneded to use for Android if you require Screen Sharing functionality.
-      } else {
-        setShowMeetHourView(true);
-      }
-    }
-  }, [conferenceOptions.token]);
-
-  const Apicalls = async () => {
+  const start = async (asView) => {
     try {
-      let loginResponse = await ApiServices.login(loginBody);
-      let scheduleResponse = await ApiServices.scheduleMeeting(
-        loginResponse.access_token,
-        ScheduleBody,
-      );
+      const conferenceOptions = await prepareMeeting();
 
-      conferenceOptions.room = scheduleResponse.data?.meeting_id;
-
-      getJWTBody.meeting_id = scheduleResponse.data?.meeting_id;
-
-      conferenceOptions.pcode = scheduleResponse.data?.pcode;
-
-      let generateJWTResponse = await ApiServices.generateJwt(
-        loginResponse.access_token,
-        getJWTBody,
-      );
-
-      conferenceOptions.token = generateJWTResponse.jwt;
+      if (asView) {
+        // Mode 2: MeetHour as a React Native view
+        setOptions(conferenceOptions);
+      } else {
+        // Mode 1: MeetHour on top of the app. Resolves when the meeting screen closes.
+        await MeetHour.launchMeetHourView(conferenceOptions);
+      }
     } catch (error) {
-      console.log(error);
-      Alert.alert("Credentials Error", "API calls failing. Please add Client ID and Client Secret"+error);
+      Alert.alert('Meet Hour', String(error?.message ?? error));
     }
   };
 
-  Apicalls();
-
-  const startMeetHourAsNativeController = async () => {
-    /* 
-      Mode 1 - Use this mode for Android when you require screen sharing functionality.
-    */
-
-    await MeetHour.launchMeetHourView(conferenceOptions);
-
-    /*
-      Note:
-        MeetHour.launchMeetHourView will return a promise, which is resolved once the conference is terminated and the MeetHourView is dismissed.
-    */
-  };
-
-  /*
-    The localParticipant leaves the current conference.
-  */
-  const hangUp = () => {
-    MeetHour.hangUp();
-  };
-
-  if (showMeetHourView) {
-    /* Mode 2 - Starts MeetHour as a React Native View */
-
+  if (options) {
     return (
       <MeetHourView
-        style={styles.mHView}
-        options={conferenceOptions}
-        onConferenceTerminated={(_) => setShowMeetHourView(false)}
+        style={styles.meeting}
+        options={options}
+        onConferenceTerminated={() => setOptions(null)}
         onConferenceJoined={(e) => console.log(e.nativeEvent)}
         onConferenceWillJoin={(e) => console.log(e.nativeEvent)}
       />
@@ -471,54 +128,38 @@ function App() {
 
   return (
     <View style={styles.container}>
-      <Pressable
-        onPress={startMeetHourAsNativeController}
-        style={({pressed}) => [styles.pressable, {opacity: pressed ? 0.5 : 1}]}>
-        <Text style={styles.pressableText}>
-          Start MeetHour on top of RN Application
-        </Text>
+      <Pressable onPress={() => start(false)} style={styles.button}>
+        <Text style={styles.buttonText}>Start MeetHour on top of the app</Text>
       </Pressable>
-      <Pressable
-        onPress={() => setShowMeetHourView(true)}
-        style={({pressed}) => [styles.pressable, {opacity: pressed ? 0.5 : 1}]}>
-        <Text style={styles.pressableText}>Start MeetHour as a React Native View</Text>
+      <Pressable onPress={() => start(true)} style={styles.button}>
+        <Text style={styles.buttonText}>Start MeetHour as a React Native view</Text>
       </Pressable>
+      {Platform.OS === 'android' && (
+        <Text>Use the first button on Android if you need screen sharing.</Text>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pressable: {
+  container: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  button: {
     width: '80%',
-    borderRadius: 15,
     height: 50,
     marginVertical: 10,
+    borderRadius: 15,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: '#4f6790',
   },
-  pressableText: {
-    fontSize: 17,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#fff',
-  },
-  mHView: {
-    flex: 1,
-  },
+  buttonText: { fontSize: 17, fontWeight: 'bold', color: '#fff' },
+  meeting: { flex: 1 },
 });
-
-export default App;
 ```
 
-See [Options](#options) for further information.
+See [Options](#options) for every conference option.
 
-## iOS install
+### iOS install
 
 1.) This library uses Swift code, so make sure that you have created the `Objective-C bridging header file`.
 
@@ -528,27 +169,9 @@ Xcode will ask if you wish to create the bridging header file, please choose yes
 
 For more information check [Create Objective-C bridging header file](https://developer.apple.com/documentation/swift/imported_c_and_objective-c_apis/importing_objective-c_into_swift).
 
-2.) Replace the following code in AppDelegate.m (ONLY required for mode 1. If you're using mode 2, skip this step):
+2.) No `AppDelegate` changes are needed for mode 1: `launchMeetHourView` presents the meeting from the top-most view controller, so a tab bar, a plain view controller or an open modal as the root all work. (Earlier versions asked you to wrap the root in a `UINavigationController`; you can remove that.)
 
-```objective-c
-UIViewController *rootViewController = [UIViewController new];
-rootViewController.view = rootView;
-self.window.rootViewController = rootViewController;
-```
-
-with this one
-
-```objective-c
-UIViewController *rootViewController = [UIViewController new];
-UINavigationController *navigationController = [[UINavigationController alloc]initWithRootViewController:rootViewController];
-navigationController.navigationBarHidden = YES;
-rootViewController.view = rootView;
-self.window.rootViewController = navigationController;
-```
-
-This will create a navigation controller to be able to navigate between the MeetHour component and your react native screens.
-
-3.) Add the following lines to your `Info.plist`
+3.) Add the camera, microphone and calendar permissions (and the keys below) to your `Info.plist`
 
 ```xml
 <key>NSCameraUsageDescription</key>
@@ -760,7 +383,7 @@ This will create a navigation controller to be able to navigate between the Meet
 	</array>
 ```
 
-4.) Modify your platform version in Podfile and Xcode to have platform version `12.0` or above.
+4.) Set the iOS deployment target in your Podfile (`platform :ios, '15.1'`) and in Xcode to `15.1` or above (the Meet Hour iOS framework needs iOS 15.1).
 
 5.) In Xcode, under `Build settings` set `Enable Bitcode` to `No` and `Always Embed Swift Standard Libraries` to `Yes`.
 
@@ -768,55 +391,25 @@ This will create a navigation controller to be able to navigate between the Meet
 
 7.) Clean your project and run `npx pod-install`.
 
-## Android install
+### Android install
 
-1.) In `android/app/build.gradle`, add/replace the following lines:
-
-```groovy
-project.ext.react = [
-    entryFile: "index.js",
-    bundleAssetName: "app.bundle",
-    ...
-]
-```
-
-2.) In `android/app/src/main/java/com/xxx/MainApplication.java` add/replace the following methods:
-
-```java
-  import androidx.annotation.Nullable; // <--- Add this line if not already existing
-  ...
-    @Override
-    protected String getJSMainModuleName() {
-      return "index";
-    }
-
-    @Override
-    protected @Nullable String getBundleAssetName() {
-      return "app.bundle";
-    }
-```
-
-3.) In `android/build.gradle`, add the following code
+1.) Add the Meet Hour Maven repository. On current React Native (Gradle 8, `settings.gradle` with `dependencyResolutionManagement`), add it there; on older projects add it to `allprojects.repositories` in `android/build.gradle`. `jcenter()` is shut down: use `google()` and `mavenCentral()`.
 
 ```groovy
-allprojects {
+// android/settings.gradle (or allprojects { repositories { ... } } in android/build.gradle)
+dependencyResolutionManagement {
     repositories {
-        jcenter()
-        maven {
-            // All of React Native (JS, Obj-C sources, Android binaries) is installed from npm
-            url "$rootDir/../node_modules/react-native/android"
-        }
-        maven {
-            url "https://maven.google.com"
-        }
-        maven { // <---- Add this block
-            url "https://repo.meethour.io/maven/releases/"
-        }
+        google()
+        mavenCentral()
+        maven { url "https://www.jitpack.io" }
+        maven { url "https://repo.meethour.io/maven/releases/" } // <---- Add this line
     }
 }
 ```
 
-4.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
+The SDK pulls in `go.meethour.io.react:meet-hour-sdk:5.0.27` from that repository. No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+
+2.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
 
 ```xml
 <activity
@@ -829,25 +422,24 @@ allprojects {
 </activity>
 ```
 
-5.) And set your minSdkVersion to be at least 24.
+3.) And set your minSdkVersion to be at least 24.
 
 ```groovy
 buildscript {
     ext {
-        buildToolsVersion = "33.0.1"
         minSdkVersion = 24 // <-- this line
-        compileSdkVersion = 33
-        targetSdkVersion = 33
-        ndkVersion = "20.1.5948944"
+        compileSdkVersion = 35
+        targetSdkVersion = 35
     }
     ...
 }
 ```
 
-6.) Remove allow back up from Androidmanifest.xml
+4.) Turn off backup (`android:allowBackup="false"`) in `AndroidManifest.xml`. The `tools:replace` on the WebView file provider needs the `tools` namespace on `<manifest>`.
 
 ```xml
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:tools="http://schemas.android.com/tools"
   package="com.sdktest">
 
     <uses-permission android:name="android.permission.INTERNET" />
@@ -881,11 +473,11 @@ buildscript {
 </manifest>
 ```
 
-## Options
+### Options
 
 | key           | Data type | Default             | Description                                                                                                     |
 | ------------ | --------- | ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| room         | string    | required            | Room name for Meet Hour                                                                                        |
+| room         | string    | required            | Room name (meeting ID)                                                                                        |
 | serverUrl    | string    | https://meethour.io | Valid server URL                                                                                                |
 | token        | string    | ""                  | JWT token  
 | pcode        | string    | ""                  | Password of meeting to be passed dynamically                                                                    |
@@ -897,9 +489,17 @@ buildscript {
 | brandedURLForInvite   | string   | ''        |  Provide your branded URL 
 | disableInviteFunctions | boolean   | true      |  To disable invite functions in Mobile SDK 
 | userInfo     | object    | {}                  | Object that contains information about the participant starting the meeting. See [UserInfo](#userinfo)          |
-| featureFlags | object    | {}                  | Object that contains information about which feature flags should be set. See below for more info.              |
+| featureFlags | object    | {}                  | Feature flags passed to the native SDK on Android and iOS, e.g. `{ 'pip.enabled': true }`.                      |
 
-## Troubleshooting
+### UserInfo
+
+| key         | Data type | Description                   |
+| ----------- | --------- | ----------------------------- |
+| displayName | string    | Name shown in the meeting     |
+| email       | string    | Participant's e-mail          |
+| avatar      | string    | URL of the participant's avatar |
+
+### Troubleshooting
 
 If your having problems with `duplicate_classes` errors, try exclude them from the react-native-meet-hour-sdk project implementation with the following code:
 
@@ -937,3 +537,232 @@ Please add the below code in manifest.xml
         tools:replace="android:authorities,android:exported">
     </provider>
 ```
+
+## REST API client
+
+`MeetHourClient` covers every public endpoint of the Meet Hour API v1.2 (114 endpoints): meetings (including recurring occurrences and cancel), join tokens, contacts and groups, hosts, recordings and transcriptions, storage and live-stream settings, analytics, notifications, subscriptions and webinars (with registration, registrants, payments and participants). It's the same client as the React web SDK.
+
+**Keep the client secret off the device.** An app can't hide a secret. Sign in on your own backend, and give the app only an access token (or just a meeting JWT from `generateJwt`).
+
+```ts
+import MeetHour, { MeetHourClient, MeetHourApiError } from 'react-native-meet-hour-sdk';
+
+const client = new MeetHourClient({ accessToken: tokenFromYourBackend });
+
+try {
+  const { meetings } = await client.meetings.upcomingMeetings({ limit: 10 });
+  const { jwt } = await client.meetings.generateJwt({ meeting_id: meetings[0].meeting_id });
+  MeetHour.launchMeetHourView({ room: meetings[0].meeting_id, token: jwt });
+} catch (e) {
+  if (e instanceof MeetHourApiError) {
+    console.warn(e.status, e.code, e.message, e.errors);
+  }
+}
+```
+
+- Options: `baseUrl` (default `https://api.meethour.io`), `apiVersion` (`v1.2`), `timeout` (30 s), `accessToken`, and `refreshToken` + `clientId` + `clientSecret` for one automatic refresh after a 401 (server-side use only).
+- Every method is on its group (`client.meetings.cancelMeeting()`) and on the client (`client.cancelMeeting()`). Missing required fields throw `MeetHourValidationError` before anything is sent. API errors throw `MeetHourApiError` (`status`, `code`, `message`, `errors`, `body`), and connection failures throw `MeetHourNetworkError`.
+- `weeklyWeekDays` (weekly recurrence) is an array of weekdays, 1 = Sunday … 7 = Saturday.
+- The 3.0 static `ApiServices` still works with the same methods. Its calls now throw `MeetHourApiError` (with the API's JSON body in `data` and the method name in `endpoint`; `status` 0 when the API couldn't be reached) instead of logging the error and resolving with `undefined`, so wrap them in `try/catch`.
+
+### Methods
+
+#### `client.auth`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `login()` | `POST /oauth/token` | `client_id`, `client_secret`, `username`, `password` |
+| `refreshToken()` | `POST /oauth/token` | `client_id`, `client_secret`, `refresh_token` |
+| `forgotPassword()` | `POST /api/v1.2/forgotpassword` | `client_id`, `client_secret`, `email` |
+
+#### `client.meetings`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `generateJwt()` | `POST /api/v1.2/getjwt` | `meeting_id` |
+| `upcomingMeetings()` | `POST /api/v1.2/meeting/upcomingmeetings` | – |
+| `completedMeetings()` | `POST /api/v1.2/meeting/completedmeetings` | – |
+| `missedMeetings()` | `POST /api/v1.2/meeting/missedmeetings` | – |
+| `personalRoom()` | `POST /api/v1.2/meeting/personalroom` | – |
+| `deleteMeeting()` | `POST /api/v1.2/meeting/deletemeeting` | `meeting_id` |
+| `removeAttendee()` | `POST /api/v1.2/meeting/removeAttendeeMeeting` | `id` |
+| `scheduleMeeting()` | `POST /api/v1.2/meeting/schedulemeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_meridiem`, `meeting_name`, `meeting_time`, `passcode`, `timezone` |
+| `editMeeting()` | `POST /api/v1.2/meeting/editmeeting` | `duration_hr`, `duration_min`, `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `timezone` |
+| `viewMeeting()` | `POST /api/v1.2/meeting/viewmeeting` | `meeting_id` |
+| `archiveMeeting()` | `POST /api/v1.2/meeting/archivemeeting` | `id` or `meeting_id` |
+| `archivedMeetings()` | `POST /api/v1.2/meeting/archivmeetinglist` | – |
+| `editPersonalMeeting()` | `POST /api/v1.2/meeting/editpersonal_meeting` | `id`, `meeting_description`, `meeting_id`, `meeting_name`, `meeting_password` |
+| `cancelMeeting()` | `POST /api/v1.2/meeting/cancelmeeting` | `meeting_id` |
+| `updateOccurrence()` | `POST /api/v1.2/meeting/update-occurrence` | `meeting_date`, `meeting_id`, `meeting_meridiem`, `meeting_time`, `occurrence_id`, `timezone` |
+| `deleteOccurrence()` | `POST /api/v1.2/meeting/delete-meeting-occurrence` | – |
+| `changeMeetingSubscription()` | `POST /api/v1.2/meeting/changeSubscription` | `meeting_id`, `subscription_id` |
+| `addParticipants()` | `POST /api/v1.2/meeting/add-participants-to-meeting` | `meeting_id`, `participants` |
+
+#### `client.account`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `getUserDetailsFromToken()` | `GET /api/v1.2/userdetails` | – |
+| `getDashboard()` | `POST /api/v1.2/customer/dashboard` | – |
+| `changePassword()` | `POST /api/v1.2/customer/changepassword` | `connewpwd`, `cpwd`, `newpwd` |
+| `editProfile()` | `POST /api/v1.2/customer/editprofile` | `email`, `mobile`, `name` |
+| `getUserDetails()` | `POST /api/v1.2/customer/user_details` | – |
+| `setThemeMode()` | `POST /api/v1.2/customer/theme_mode` | `theme_mode` |
+| `getParallelMeetings()` | `POST /api/v1.2/customer/parallelmeeting` | – |
+| `getCurrentSubscriptionFeatures()` | `POST /api/v1.2/customer/currentSubscriptionFeatures` | – |
+| `convertToFreeAccount()` | `POST /api/v1.2/customer/convert_to_free_account` | – |
+| `getAvailableFeatures()` | `POST /api/v1.2/customer/available_features` | – |
+| `deleteAccount()` | `POST /api/v1.2/customer/delete_account` | `email` |
+| `saveLanguagePreference()` | `POST /api/v1.2/customer/save_language_preference` | `language` |
+| `getLanguages()` | `POST /api/v1.2/customer/getLanguages` | – |
+| `saveVoiceClonePreference()` | `POST /api/v1.2/customer/saveVoiceClonepreference` | `voiceClone` |
+
+#### `client.utility`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `getCountries()` | `POST /api/v1.2/getCountrylist` | – |
+| `getTimezones()` | `POST /api/v1.2/getTimezone` | – |
+
+#### `client.contacts`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `addContact()` | `POST /api/v1.2/customer/addcontact` | `email`, `firstname` |
+| `editContact()` | `POST /api/v1.2/customer/editcontact` | `contact_id`, `email`, `firstname` |
+| `deleteContact()` | `POST /api/v1.2/customer/deletecontact` | `contact_id` |
+| `addGroup()` | `POST /api/v1.2/customer/addgroup` | `name` |
+| `editGroup()` | `POST /api/v1.2/customer/editgroup` | `group_id`, `name` |
+| `deleteGroup()` | `POST /api/v1.2/customer/deletegroup` | `group_id` |
+| `listGroups()` | `POST /api/v1.2/customer/groups` | – |
+| `listContacts()` | `POST /api/v1.2/customer/contacts` | – |
+| `addContactToGroup()` | `POST /api/v1.2/customer/addcontacttogroup` | `contact_id`, `group_id` |
+| `listGroupContacts()` | `POST /api/v1.2/customer/groupcontacts` | `group_id` |
+| `searchContacts()` | `POST /api/v1.2/meeting/getContactSearch` | `search_string` |
+| `addContactsToGroup()` | `POST /api/v1.2/customer/addmultiplecontactstogroup` | `contact_id`, `group_id` |
+| `removeContactsFromGroup()` | `POST /api/v1.2/customer/removemultiplecontactsfromgroup` | `contact_id`, `group_id` |
+| `importGroupContacts()` | `POST /api/v1.2/customer/importgroupcontacts` | `group_id` |
+| `copyContacts()` | `POST /api/v1.2/customer/copymultiplecontacts` | – |
+| `moveContacts()` | `POST /api/v1.2/customer/movemultiplecontacts` | – |
+| `assignContacts()` | `POST /api/v1.2/customer/assign_contacts` | – |
+
+#### `client.hosts`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `addHost()` | `POST /api/v1.2/customer/addhost` | `subscription_id`, `usercontact_id` |
+| `editHost()` | `POST /api/v1.2/customer/edithost` | `host_id`, `usercontact_id` |
+| `deleteHost()` | `POST /api/v1.2/customer/deletehost` | `host_id` |
+| `listHosts()` | `POST /api/v1.2/customer/hosts` | – |
+| `listHostPermissions()` | `POST /api/v1.2/customer/hostpermissions` | – |
+| `saveHostPermissions()` | `POST /api/v1.2/customer/savehostpermissions` | `host_id` |
+| `getHostPermissions()` | `POST /api/v1.2/customer/gethostpermissions` | `host_id` |
+
+#### `client.subscriptions`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `mySubscription()` | `POST /api/v1.2/subscription/mysubscription` | – |
+| `cancelSubscription()` | `POST /api/v1.2/subscription/cancelSubscription` | – |
+| `resumeSubscription()` | `POST /api/v1.2/subscription/resumeSubscription` | – |
+| `refundPreview()` | `POST /api/v1.2/subscription/refundPreview` | – |
+| `pauseSubscription()` | `POST /api/v1.2/subscription/pauseSubscription` | `months` |
+| `cancelScheduledChange()` | `POST /api/v1.2/subscription/cancelScheduledChange` | – |
+| `updateLicenceQuantity()` | `POST /api/v1.2/subscription/updateLicenceQty` | – |
+| `updateSubscription()` | `POST /api/v1.2/subscription/updateSubscription` | – |
+| `listUserSubscriptions()` | `POST /api/v1.2/customer/list_user_subcriptions` | – |
+| `switchSubscription()` | `POST /api/v1.2/customer/switch-subscription` | `subscription_id` |
+| `defaultSubscriptionMeetingInvitation()` | `POST /api/v1.2/customer/default-subscription-meeting-invitation` | `subscription_id` |
+
+#### `client.notifications`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `saveNotificationSettings()` | `POST /api/v1.2/customer/notifications` | `email_notification`, `participant_notify_email`, `push_notification`, `sms_notification` |
+| `notificationCentre()` | `POST /api/v1.2/customer/notification_centre` | – |
+| `markNotificationsRead()` | `POST /api/v1.2/customer/notification_centre/read` | `ids` |
+| `registerDevice()` | `POST /api/v1.2/customer/notification_centre/device` | `token` |
+
+#### `client.storage`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `saveLiveStreamSettings()` | `POST /api/v1.2/customer/savelivestreamsettings` | – |
+| `saveDefaultLiveStreamSettings()` | `POST /api/v1.2/customer/default_livestream_settings` | – |
+| `saveDropboxToken()` | `POST /api/v1.2/customer/savedropboxtoken` | `dropbox_token`, `expires`, `meeting_id`, `refresh_token` |
+| `saveOneDriveToken()` | `POST /api/v1.2/customer/saveonedrivetoken` | `expires_in`, `meeting_id`, `onedrive_token`, `refresh_token` |
+| `saveDefaultStorage()` | `POST /api/v1.2/customer/save_default_storage` | `default_recording_storage` |
+| `oneDriveAuth()` | `POST /api/v1.2/customer/onedriveauth` | `code`, `code_verifier`, `grant_type`, `redirect_uri`, `refresh_token` |
+| `logoutCloudProviders()` | `POST /api/v1.2/customer/logoutCloudProviders` | `provider` |
+
+#### `client.recordings`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `listRecordings()` | `POST /api/v1.2/customer/videorecordinglist` | – |
+| `deleteRecording()` | `POST /api/v1.2/customer/deleterecording` | `recording_id` |
+| `getRecording()` | `POST /api/v1.2/customer/getsinglerecording` | `recording_id` |
+| `listTranscriptions()` | `POST /api/v1.2/customer/transcriptionslist` | – |
+| `viewTranscription()` | `POST /api/v1.2/customer/viewtranscription` | `transcription_id` |
+| `getTranscriptionQuota()` | `POST /api/v1.2/customer/transcriptionquota` | – |
+
+#### `client.analytics`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `listAnalytics()` | `POST /api/v1.2/customer/analytics` | – |
+| `usageAnalytics()` | `POST /api/v1.2/customer/usage_analytics` | – |
+| `meetingAnalytics()` | `POST /api/v1.2/customer/meeting_analytics` | `meeting_id` |
+| `meetingFeedback()` | `POST /api/v1.2/customer/meeting_feedback` | – |
+| `meetingAnalyticsV13()` | `POST /api/v1.3/customer/meeting_analytics` | `meeting_id` |
+
+#### `client.webinars`
+
+| Method | Endpoint | Required fields |
+|---|---|---|
+| `scheduleWebinar()` | `POST /api/v1.2/webinar/schedule` | `startAt`, `endAt` |
+| `viewWebinar()` | `POST /api/v1.2/webinar/view` | `room` |
+| `listWebinars()` | `POST /api/v1.2/webinar/list` | – |
+| `deleteWebinar()` | `POST /api/v1.2/webinar/delete` | `room` |
+| `webinarToken()` | `POST /api/v1.2/webinar/token` | `room` |
+| `createRegistrant()` | `POST /api/v1.2/webinar/registrants/create` | `room`, `email`, `first_name` |
+| `listRegistrants()` | `POST /api/v1.2/webinar/registrants/list` | `room` |
+| `viewRegistration()` | `POST /api/v1.2/webinar/registration/view` | `room` or `meeting_id` |
+| `updateRegistration()` | `POST /api/v1.2/webinar/registration/update` | `room` or `meeting_id`; optional `banner` file |
+| `uploadRegistrationMedia()` | `POST /api/v1.2/webinar/registration/media` | `kind`, `file` |
+| `viewRegistrant()` | `POST /api/v1.2/webinar/registrants/view` | `registrant_id` or `email` |
+| `deleteRegistrants()` | `POST /api/v1.2/webinar/registrants/delete` | `registrant_id`, `email` or `registrant_ids` |
+| `resendRegistrantEmail()` | `POST /api/v1.2/webinar/registrants/resend` | `registrant_id` or `email` |
+| `importRegistrants()` | `POST /api/v1.2/webinar/registrants/import` | `registrants` and/or `contact_group_id` |
+| `exportRegistrants()` | `POST /api/v1.2/webinar/registrants/export` | returns the CSV as a string |
+| `listWebinarPayments()` | `POST /api/v1.2/webinar/payments/list` | – |
+| `listParticipants()` | `POST /api/v1.2/webinar/participants/list` | – |
+| `addParticipant()` | `POST /api/v1.2/webinar/participants/add` | `name`, `role` |
+| `updateParticipant()` | `POST /api/v1.2/webinar/participants/update` | `participant_id` or `email` |
+| `removeParticipant()` | `POST /api/v1.2/webinar/participants/remove` | `participant_id` or `email` |
+
+Every webinar method takes the webinar as `room` or `meeting_id`. `scheduleWebinar()` also takes `registration` (the same settings as `updateRegistration()`, without price, reminders and banner) and `notify` (e-mail the people you add; default false). Prices are sent in major units (`19.99`); responses report minor units.
+
+**Files in React Native:** pass `{ uri, name, type }`, as from an image or document picker, in `banner` or `file`. The request is then sent as `multipart/form-data`, with nested fields in bracket notation and booleans as `1`/`0`; without a file it is JSON. React Native's `Blob` can't be built from bytes, so `Uint8Array` / `ArrayBuffer` values work only on the web. An empty list can't be expressed in a form: send it in a call without a file.
+
+```ts
+await client.webinars.updateRegistration({
+  meeting_id: meetingId,
+  mode: 'page',
+  capacity: 200,
+  price: { amount: 19.99, currency: 'usd' },
+  banner: { uri: asset.uri, name: 'banner.jpg', type: 'image/jpeg' },
+});
+const csv: string = await client.webinars.exportRegistrants({ meeting_id: meetingId });
+```
+
+## Development
+
+```bash
+npm install
+npm run typescript
+npm test
+npm run prepare   # builds lib/ with react-native-builder-bob
+```
+
+`spec/endpoints.json` lists the API's public endpoints, and `src/__tests__/coverage.test.ts` fails if one is missing. `src/__tests__/live.test.ts` calls the real API only when `MEETHOUR_CLIENT_ID`, `MEETHOUR_CLIENT_SECRET`, `MEETHOUR_USERNAME` and `MEETHOUR_PASSWORD` are set.
