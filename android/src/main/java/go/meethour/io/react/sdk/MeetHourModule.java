@@ -13,7 +13,6 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import com.facebook.react.bridge.ReadableMap;
-import com.facebook.react.bridge.ReadableMapKeySetIterator;
 import com.facebook.react.module.annotations.ReactModule;
 
 import go.meethour.io.MeetHourSDK.android.BroadcastAction;
@@ -126,16 +125,41 @@ public class MeetHourModule extends ReactContextBaseJavaModule {
       builder.setDisableInviteFunctions(options.getBoolean("disableInviteFunctions"));
     }
 
-    // Set the feature flags
-    if (options.hasKey("featureFlags")) {
-      ReadableMap featureFlags = options.getMap("featureFlags");
-      ReadableMapKeySetIterator iterator = featureFlags.keySetIterator();
-      while (iterator.hasNextKey()) {
-        String flag = iterator.nextKey();
-        Boolean value = featureFlags.getBoolean(flag);
-        builder.setFeatureFlag(flag, value);
+    // featureFlags, welcomePageEnabled, configOverrides, toolbarButtons, interfaceConfigOverrides, colorScheme
+    MeetHourOptionsReader.apply(options, new MeetHourOptionsReader.Target() {
+      @Override public void featureFlag(String key, boolean value) { builder.setFeatureFlag(key, value); }
+      @Override public void featureFlag(String key, String value) { builder.setFeatureFlag(key, value); }
+      @Override public void featureFlag(String key, int value) { builder.setFeatureFlag(key, value); }
+
+      @Override
+      @SuppressWarnings("unchecked")
+      public void configOverride(String key, Object value) {
+        if (value instanceof Boolean) {
+          builder.setConfigOverride(key, (boolean) (Boolean) value);
+        } else if (value instanceof Integer) {
+          builder.setConfigOverride(key, (int) (Integer) value);
+        } else if (value instanceof Double) {
+          builder.setConfigOverride(key, (double) (Double) value);
+        } else if (value instanceof String) {
+          builder.setConfigOverride(key, (String) value);
+        } else if (value instanceof java.util.List) {
+          builder.setConfigOverride(key, (java.util.List<String>) value);
+        } else if (value instanceof android.os.Bundle) {
+          builder.setConfigOverride(key, (android.os.Bundle) value);
+        }
       }
-    }
+
+      @Override
+      public void interfaceConfigOverride(String key, Object value) {
+        if (value instanceof Boolean) {
+          builder.setInterfaceConfigOverride(key, (boolean) (Boolean) value);
+        } else if (value instanceof String) {
+          builder.setInterfaceConfigOverride(key, (String) value);
+        }
+      }
+
+      @Override public void colorScheme(android.os.Bundle colorScheme) { builder.setColorScheme(colorScheme); }
+    });
 
     MeetHourActivityExtended.launchExtended(getReactApplicationContext(), builder.build());
 

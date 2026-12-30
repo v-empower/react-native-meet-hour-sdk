@@ -24,7 +24,13 @@
 - The 3.0 static `ApiServices` throws `MeetHourApiError` (with `data`, the API's JSON body, and `endpoint`) instead of logging the error and resolving with `undefined`; requests use `https://api.meethour.io` and `completedMeetings` calls `meeting/completedmeetings`. Callers that checked for `undefined` need a `try/catch`.
 - Podspec minimum iOS version 15.1 (the Meet Hour iOS framework needs it).
 
+- Conference options `configOverrides` (sent like `#config.KEY=value`, through the meeting's config whitelist),
+  `toolbarButtons`, `interfaceConfigOverrides`, `welcomePageEnabled`, `colorScheme`, and on iOS `callHandle` / `callUUID`.
+  Android and iOS, `MeetHour.launch()` and `<MeetHourView>`.
+
 ### Fixed
+- Feature flags keep their type: `{ resolution: 720 }` is passed as a number. Android read every flag as a boolean and
+  threw on anything else.
 - The meeting opens on React Native 0.85 and 0.86 (Expo SDK 56 and 57), not only 0.84.1. iOS: MeetHourSDK.framework
   5.0.31 stopped at launch on 0.85+ (`Symbol not found: facebook::react::EventEmitter::EventEmitter(...)`); those
   symbols came from Google Mobile Ads' views, which 5.0.32 no longer contains. Android: the SDK brought its own builds

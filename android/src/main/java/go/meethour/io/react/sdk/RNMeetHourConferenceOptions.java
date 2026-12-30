@@ -13,6 +13,8 @@ public class RNMeetHourConferenceOptions implements Parcelable {
   private String pcode;
   private Bundle config;
   private Bundle featureFlags;
+  private Bundle interfaceConfig;
+  private Bundle colorScheme;
   private RNMeetHourUserInfo userInfo;
 
   public URL getServerURL() {
@@ -47,12 +49,15 @@ public class RNMeetHourConferenceOptions implements Parcelable {
 
     private Bundle config;
     private Bundle featureFlags;
+    private Bundle interfaceConfig;
+    private Bundle colorScheme;
 
     private RNMeetHourUserInfo userInfo;
 
     public Builder() {
       config = new Bundle();
       featureFlags = new Bundle();
+      interfaceConfig = new Bundle();
     }
 
     public Builder setServerURL(URL url) {
@@ -175,6 +180,43 @@ public class RNMeetHourConferenceOptions implements Parcelable {
       return this;
     }
 
+    /** A value from MeetHourOptionsReader: Boolean, Integer, Double, String, ArrayList&lt;String&gt; or Bundle. */
+    @SuppressWarnings("unchecked")
+    public Builder setConfigOverride(String config, Object value) {
+      if (value instanceof Boolean) {
+        this.config.putBoolean(config, (Boolean) value);
+      } else if (value instanceof Integer) {
+        this.config.putInt(config, (Integer) value);
+      } else if (value instanceof Double) {
+        this.config.putDouble(config, (Double) value);
+      } else if (value instanceof String) {
+        this.config.putString(config, (String) value);
+      } else if (value instanceof java.util.ArrayList) {
+        this.config.putStringArrayList(config, (java.util.ArrayList<String>) value);
+      } else if (value instanceof Bundle) {
+        this.config.putBundle(config, (Bundle) value);
+      }
+
+      return this;
+    }
+
+    /** Sent like the #interfaceConfig.KEY=value part of a meeting link (Boolean or String). */
+    public Builder setInterfaceConfigOverride(String key, Object value) {
+      if (value instanceof Boolean) {
+        this.interfaceConfig.putBoolean(key, (Boolean) value);
+      } else if (value instanceof String) {
+        this.interfaceConfig.putString(key, (String) value);
+      }
+
+      return this;
+    }
+
+    public Builder setColorScheme(Bundle colorScheme) {
+      this.colorScheme = colorScheme;
+
+      return this;
+    }
+
     public RNMeetHourConferenceOptions build() {
       RNMeetHourConferenceOptions options = new RNMeetHourConferenceOptions();
 
@@ -184,6 +226,8 @@ public class RNMeetHourConferenceOptions implements Parcelable {
       options.pcode = this.pcode;
       options.config = this.config;
       options.featureFlags = this.featureFlags;
+      options.interfaceConfig = this.interfaceConfig;
+      options.colorScheme = this.colorScheme;
       options.userInfo = this.userInfo;
 
       return options;
@@ -201,6 +245,8 @@ public class RNMeetHourConferenceOptions implements Parcelable {
     config = in.readBundle();
     featureFlags = in.readBundle();
     userInfo = new RNMeetHourUserInfo(in.readBundle());
+    interfaceConfig = in.readBundle();
+    colorScheme = in.readBundle();
   }
 
   Bundle asProps() {
@@ -211,6 +257,10 @@ public class RNMeetHourConferenceOptions implements Parcelable {
     }
 
     props.putBundle("flags", featureFlags);
+
+    if (colorScheme != null) {
+      props.putBundle("colorScheme", colorScheme);
+    }
 
     Bundle urlProps = new Bundle();
 
@@ -238,6 +288,11 @@ public class RNMeetHourConferenceOptions implements Parcelable {
     }
 
     urlProps.putBundle("config", config);
+
+    // Sent as the link's #interfaceConfig.KEY=value.
+    if (interfaceConfig != null && !interfaceConfig.isEmpty()) {
+      urlProps.putBundle("interfaceConfig", interfaceConfig);
+    }
     props.putBundle("url", urlProps);
 
     return props;
@@ -264,6 +319,8 @@ public class RNMeetHourConferenceOptions implements Parcelable {
     dest.writeBundle(config);
     dest.writeBundle(featureFlags);
     dest.writeBundle(userInfo != null ? userInfo.asBundle() : new Bundle());
+    dest.writeBundle(interfaceConfig);
+    dest.writeBundle(colorScheme);
   }
 
   @Override

@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,7 +16,6 @@ import com.facebook.react.bridge.Arguments;
 import com.facebook.react.bridge.BaseActivityEventListener;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReadableMap;
-import com.facebook.react.bridge.ReadableMapKeySetIterator;
 import com.facebook.react.bridge.WritableMap;
 import com.facebook.react.common.MapBuilder;
 import com.facebook.react.uimanager.SimpleViewManager;
@@ -163,15 +163,15 @@ public class MeetHourViewManager extends SimpleViewManager<RNMeetHourView> {
     }
 
     // Set the feature flags
-    if (options.hasKey("featureFlags")) {
-      ReadableMap featureFlags = options.getMap("featureFlags");
-      ReadableMapKeySetIterator iterator = featureFlags.keySetIterator();
-      while (iterator.hasNextKey()) {
-        String flag = iterator.nextKey();
-        Boolean value = featureFlags.getBoolean(flag);
-        builder.setFeatureFlag(flag, value);
-      }
-    }
+    // featureFlags, welcomePageEnabled, configOverrides, toolbarButtons, interfaceConfigOverrides, colorScheme
+    MeetHourOptionsReader.apply(options, new MeetHourOptionsReader.Target() {
+      @Override public void featureFlag(String key, boolean value) { builder.setFeatureFlag(key, value); }
+      @Override public void featureFlag(String key, String value) { builder.setFeatureFlag(key, value); }
+      @Override public void featureFlag(String key, int value) { builder.setFeatureFlag(key, value); }
+      @Override public void configOverride(String key, Object value) { builder.setConfigOverride(key, value); }
+      @Override public void interfaceConfigOverride(String key, Object value) { builder.setInterfaceConfigOverride(key, value); }
+      @Override public void colorScheme(Bundle colorScheme) { builder.setColorScheme(colorScheme); }
+    });
 
     RNMeetHourConferenceOptions mHMeetConferenceOptions = builder.build();
 

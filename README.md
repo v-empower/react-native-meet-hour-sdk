@@ -313,7 +313,14 @@ buildscript {
 | brandedURLForInvite   | string   | ''        |  Provide your branded URL 
 | disableInviteFunctions | boolean   | true      |  To disable invite functions in Mobile SDK 
 | userInfo     | object    | {}                  | Object that contains information about the participant starting the meeting. See [UserInfo](#userinfo)          |
-| featureFlags | object    | {}                  | Feature flags passed to the native SDK on Android and iOS, e.g. `{ 'pip.enabled': true }`.                      |
+| featureFlags | object    | {}                  | Feature flags passed to the native SDK on Android and iOS, e.g. `{ 'pip.enabled': true, resolution: 720 }`. Booleans, numbers and strings keep their type. |
+| welcomePageEnabled | boolean | false            | Turns the SDK's welcome page on (same as the `welcomepage.enabled` flag).                                       |
+| configOverrides | object | {}                     | Config values, sent like the `#config.KEY=value` part of a meeting link (same whitelist). The options above win over them. |
+| toolbarButtons | string[] |                      | The toolbar buttons, in order (`config.toolbarButtons`), e.g. `['microphone', 'camera', 'chat', 'hangup']`.      |
+| interfaceConfigOverrides | object | {}           | `#interfaceConfig.KEY=value`: DISABLE_TOURS, DISABLE_THEME_MODE, DEFAULT_THEME_MODE, DISABLE_HOST_CONTROLS, DISABLE_NOTES, DISABLE_LANGUAGE. |
+| colorScheme  | object    |                     | Colour scheme overrides for the meeting's native UI.                                                            |
+| callHandle   | string    |                     | iOS CallKit call handle, for apps that report incoming calls themselves.                                       |
+| callUUID     | string    |                     | iOS CallKit call UUID (a UUID string).                                                                          |
 
 ### UserInfo
 
