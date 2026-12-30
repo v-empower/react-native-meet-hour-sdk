@@ -259,12 +259,10 @@ buildscript {
 }
 ```
 
-4.) Turn off backup (`android:allowBackup="false"`) in `AndroidManifest.xml`. The `tools:replace` on the WebView file provider needs the `tools` namespace on `<manifest>`.
+4.) Turn off backup (`android:allowBackup="false"`) in `AndroidManifest.xml`. From 3.1.0 no `<provider>` entry for react-native-webview's file provider is needed (3.0.x asked for one with `tools:replace`; you can remove it).
 
 ```xml
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-  xmlns:tools="http://schemas.android.com/tools"
-  package="com.sdktest">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
 
@@ -286,13 +284,6 @@ buildscript {
             <category android:name="android.intent.category.LAUNCHER" />
         </intent-filter>
       </activity>
-      <provider
-        android:name="com.reactnativecommunity.webview.RNCWebViewFileProvider"
-        android:authorities="${applicationId}.fileprovider"
-        android:enabled="false"
-        android:exported="true"
-        tools:replace="android:authorities,android:exported">
-      </provider>
     </application>
 </manifest>
 ```
@@ -343,19 +334,9 @@ react-native-meet-hour-sdk 3.0.47), published against a WebRTC build without tho
 **iOS app stops at launch with `Symbol not found: __ZN8facebook5react12EventEmitter…` in MeetHourSDK:** that was iOS
 SDK 5.0.31 and older on React Native 0.85 or newer. Use 3.1.0.
 
-If you are having problems -> Suggestion: add 'tools:replace="android:exported"' to <provider> element at AndroidManifest.xml to override.
-
-Please add the below code in manifest.xml
-
-```
-    <provider
-        android:name="com.reactnativecommunity.webview.RNCWebViewFileProvider"
-        android:authorities="${applicationId}.fileprovider"
-        android:enabled="false"
-        android:exported="true"
-        tools:replace="android:authorities,android:exported">
-    </provider>
-```
+**Manifest merger failed: `provider#com.reactnativecommunity.webview.RNCWebViewFileProvider@exported`:** that was the
+Android SDK 5.0.27 and older, whose manifest declared that provider with `exported="true"`. Use 3.1.0, and remove the
+`<provider ... tools:replace="android:authorities,android:exported">` entry 3.0.x asked you to add.
 
 ## REST API client
 

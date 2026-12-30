@@ -44,6 +44,8 @@
 - iOS: MeetHourSDK.framework no longer carries a second copy of classes your app generates itself
   (`RCTAppDependencyProvider`, `RCTThirdPartyComponentsProvider`, `Native*SpecBase` of the peer modules, ...), which the
   Objective-C runtime reported as "implemented in both".
+- Android: no manifest merger failure on react-native-webview's file provider (the SDK declared it `exported="true"`),
+  so the `<provider ... tools:replace>` entry is not needed any more.
 - Android: `android/build.gradle` no longer uses `jcenter()`, which Gradle 9 removed, and sets its `namespace`.
 - `<MeetHourView>`: "Go back" on the pre-join screen (and leaving before the meeting connects) now ends the meeting
   with `onConferenceTerminated`, as leaving a joined meeting does, instead of leaving a blank view.
