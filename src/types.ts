@@ -17,9 +17,10 @@ export interface MeetHourConferenceOptions {
   audioOnly?: boolean;
   audioMuted?: boolean;
   prejoinPageEnabled?: boolean;
-  // brandedURLForInvite?: string;
+  brandedURLForInvite?: string;
   videoMuted?: boolean;
   disableInviteFunctions?: boolean;
+  /** Feature flags passed to the native SDK, e.g. `{ 'pip.enabled': true }`. Android and iOS. */
   featureFlags?: { [key: string]: boolean };
 }
 
@@ -39,7 +40,10 @@ export interface MeetHourViewProps {
 }
 
 export interface MeetHourType {
+  /** Opens the meeting full screen. Resolves when the meeting screen closes. */
   launchMeetHourView: (options: MeetHourConferenceOptions) => Promise<void>;
+  /** Same as `launchMeetHourView`. */
+  launch: (options: MeetHourConferenceOptions) => Promise<void>;
   hangUp: () => void;
 }
 

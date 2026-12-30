@@ -3,59 +3,70 @@ import MeetHourSDK
 
 @objc(MeetHour)
 class MeetHour: NSObject {
-    
+
     var vc: MeetHourViewController?
-    
+
     @objc func hangUp() {
-        self.vc?.mHView.hangUp()
+        DispatchQueue.main.async {
+            self.vc?.mHView.hangUp()
+        }
     }
-    
+
     @objc func launchMeetHourView(_ options: NSDictionary, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
         DispatchQueue.main.async {
-            // Check if the current `MeetHourViewController` is already presented or being presented
-            if let currentVC = self.vc, currentVC.isBeingPresented || currentVC.isViewLoaded {
-                print("MeetHourViewController is already presented or being presented.")
-                reject("launch_error", "MeetHourViewController is already presented or being presented.", nil)
+            if self.vc != nil {
+                reject("launch_error", "A Meet Hour meeting is already open.", nil)
                 return
             }
 
-            // Create a new MeetHourViewController instance
+            if ((options["room"] as? String) ?? "").isEmpty {
+                reject("launch_error", "options.room must not be empty.", nil)
+                return
+            }
+
+            // Present from the top-most view controller, whatever the root is
+            // (navigation controller, tab bar, a plain view controller or a modal).
+            guard let presenter = MeetHour.topViewController() else {
+                reject("launch_error", "No view controller to present the meeting from.", nil)
+                return
+            }
+
             let _vc = MeetHourViewController()
             _vc.resolver = resolve
-            _vc.modalPresentationStyle = .fullScreen
             _vc.conferenceOptions = MeetHourUtil.buildConferenceOptions(options)
-            
-            // Safely get the rootViewController
-            if let rootViewController = UIApplication.shared.delegate?.window??.rootViewController {
-                if let navigationController = rootViewController as? UINavigationController {
-                    // If it's a UINavigationController, push the view controller
-                    navigationController.pushViewController(_vc, animated: false)
-                } else {
-                    // If it's not a UINavigationController, present the view controller modally
-                    let newNavigationController = UINavigationController(rootViewController: _vc)
-                    newNavigationController.modalPresentationStyle = .fullScreen
-
-                    // Present the new navigation controller modally
-                    if !rootViewController.isBeingPresented && rootViewController.presentedViewController == nil {
-                        rootViewController.present(newNavigationController, animated: true, completion: nil)
-                    } else {
-                        print("Error: Another view controller is already being presented.")
-                        reject("launch_error", "Another view controller is already being presented.", nil)
-                    }
-                }
-                
-                self.vc = _vc
-            } else {
-                print("Error: rootViewController is nil")
-                reject("launch_error", "Root view controller is nil", nil)
+            _vc.onClose = {
+                self.vc = nil
             }
+
+            let container = UINavigationController(rootViewController: _vc)
+            container.modalPresentationStyle = .fullScreen
+            container.setNavigationBarHidden(true, animated: false)
+
+            self.vc = _vc
+            presenter.present(container, animated: true, completion: nil)
         }
     }
 
     @objc func launch(_ options: NSDictionary, resolver resolve: @escaping RCTPromiseResolveBlock, rejecter reject: @escaping RCTPromiseRejectBlock) {
         launchMeetHourView(options, resolver: resolve, rejecter: reject)
     }
-    
+
+    /// The key window's top-most view controller. Works with and without scenes.
+    static func topViewController() -> UIViewController? {
+        var window: UIWindow? = UIApplication.shared.delegate?.window ?? nil
+        if window == nil {
+            window = UIApplication.shared.connectedScenes
+                .compactMap { $0 as? UIWindowScene }
+                .flatMap { $0.windows }
+                .first { $0.isKeyWindow }
+        }
+        var top = window?.rootViewController
+        while let presented = top?.presentedViewController, !presented.isBeingDismissed {
+            top = presented
+        }
+        return top
+    }
+
     @objc
     static func requiresMainQueueSetup() -> Bool {
         return true
