@@ -10,6 +10,12 @@ export default interface GenerateJwtType {
     p2penabled?: boolean;
     requireDisplayName?: string;
     resolution?: number;
+    /**
+     * 720, 480, 360 or 240 lock the meeting to that quality. 1080 (Full HD) or 2160 (Ultra HD) set the starting
+     * quality and ceiling (participants can pick lower) and need the meeting owner's plan, otherwise code 1151.
+     * Any other value answers code 1150.
+     */
+    customResolution?: 240 | 360 | 480 | 720 | 1080 | 2160;
     startAudioMuted?: number;
     videoheightideal?: number;
     videoheightmax?: number;

@@ -1,5 +1,6 @@
 package go.meethour.io.react.sdk;
 
+import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -9,7 +10,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
+import com.facebook.react.bridge.ActivityEventListener;
 import com.facebook.react.bridge.Arguments;
+import com.facebook.react.bridge.BaseActivityEventListener;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReadableMap;
 import com.facebook.react.bridge.ReadableMapKeySetIterator;
@@ -21,6 +24,7 @@ import com.facebook.react.uimanager.annotations.ReactProp;
 import com.facebook.react.uimanager.events.RCTEventEmitter;
 
 import go.meethour.io.MeetHourSDK.android.BroadcastEvent;
+import go.meethour.io.MeetHourSDK.android.MeetHourActivityDelegate;
 
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -35,6 +39,16 @@ public class MeetHourViewManager extends SimpleViewManager<RNMeetHourView> {
     @Override
     public void onReceive(Context context, Intent intent) {
       onBroadcastReceived(intent);
+    }
+  };
+
+  // The SDK runs in its own React instance, so it does not see the results of the
+  // app's activity. Without them screen sharing never starts: the user's answer to
+  // Android's screen capture dialog is such a result.
+  private final ActivityEventListener activityEventListener = new BaseActivityEventListener() {
+    @Override
+    public void onActivityResult(Activity activity, int requestCode, int resultCode, @Nullable Intent data) {
+      MeetHourActivityDelegate.onActivityResult(activity, requestCode, resultCode, data);
     }
   };
 
@@ -54,6 +68,7 @@ public class MeetHourViewManager extends SimpleViewManager<RNMeetHourView> {
     mHMeetView = new RNMeetHourView(reactContext.getCurrentActivity());
 
     registerForBroadcastMessages();
+    reactApplicationContext.addActivityEventListener(activityEventListener);
 
     return mHMeetView;
   }
@@ -61,6 +76,7 @@ public class MeetHourViewManager extends SimpleViewManager<RNMeetHourView> {
   @Override
   public void onDropViewInstance(@NonNull RNMeetHourView view) {
     LocalBroadcastManager.getInstance(mHMeetView.getContext()).unregisterReceiver(broadcastReceiver);
+    reactApplicationContext.removeActivityEventListener(activityEventListener);
 
     mHMeetView.leave();
     mHMeetView.dispose();

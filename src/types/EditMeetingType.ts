@@ -39,4 +39,11 @@ export default interface EditMeeting {
   /** Share video: 1 on, 0 off. Omitted keeps the saved value. Needs the portal change from #1563. */
   share_video?: 0 | 1 | null;
   timezone?: string;
+  /**
+   * Optional. Video quality for this meeting: 'auto', '1080' (Full HD), '2160' (Ultra HD / 4K), or '' for the
+   * account's Config Settings. Leave it out to keep the meeting's saved value.
+   * '1080' / '2160' need the meeting owner's plan (Developer, Webinar, Enterprise, Enterprise Self Host)
+   * or exclusive access, otherwise the API answers code 1151; an unknown value answers 1152.
+   */
+  video_quality?: '' | 'auto' | '1080' | '2160';
 }
