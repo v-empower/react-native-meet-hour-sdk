@@ -42,4 +42,11 @@ export default interface ScheduleMeetingType {
   send_calendar_invite?: number;
   timezone: string;
   weeklyWeekDays?: number;
+  /**
+   * Optional. Video quality for this meeting: 'auto', '1080' (Full HD), '2160' (Ultra HD / 4K), or '' for the
+   * account's Config Settings. Leave it out. '1080' / '2160' need the meeting owner's plan (Developer,
+   * Webinar, Enterprise, Enterprise Self Host) or exclusive access, otherwise the API answers code 1151;
+   * an unknown value answers 1152.
+   */
+  video_quality?: '' | 'auto' | '1080' | '2160';
 }

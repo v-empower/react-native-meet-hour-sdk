@@ -95,6 +95,7 @@ npm run ios
                    send_calendar_invite?: number;
                    timezone: string;
                    weeklyWeekDays?: number;
+                   video_quality?: '' | 'auto' | '1080' | '2160';
                };
 
 
@@ -310,6 +311,7 @@ npm run ios
             recurring_type?: string;
             repeat_interval?: number;
             timezone?: string;
+            video_quality?: '' | 'auto' | '1080' | '2160';
         }
 
         type UserObjectType {
@@ -339,6 +341,35 @@ npm run ios
             page: number;
         }
     ```
+
+### Full HD / Ultra HD video
+
+`ScheduleMeetingType` and `EditMeetingType` take an optional `video_quality`: `'1080'` (Full HD), `'2160'` (Ultra HD / 4K), `'auto'`, or `''` to use the account's Config Settings. Leave it out on edit to keep the saved value. Full HD / Ultra HD need the meeting owner's plan (Developer, Webinar, Enterprise or Enterprise Self Host) or exclusive access from Meet Hour; otherwise the API answers code `1151` (an unknown value answers `1152`). `GenerateJwtType.config.customResolution` also accepts `1080` and `2160`.
+
+```ts
+// Schedule a meeting in Full HD
+const meeting = await ApiServices.scheduleMeeting(token, {
+    meeting_name: 'Product demo',
+    passcode: '123456',
+    meeting_date: '15-01-2027',
+    meeting_time: '10:00',
+    meeting_meridiem: 'AM',
+    timezone: 'America/New_York',
+    video_quality: '1080', // '2160' = Ultra HD, 'auto', or '' = the account's Config Settings
+});
+if (meeting.code === 1151) {
+    // The plan does not include Full HD / Ultra HD
+}
+
+// customResolution 1080 / 2160: a starting quality and ceiling, not a lock (720, 480, 360 or 240 still lock).
+// The mobile apps receive Full HD but never send it, and do not use Ultra HD.
+const { jwt } = await ApiServices.generateJwt(token, {
+    meeting_id: meeting.data.meeting_id,
+    config: { customResolution: 1080 },
+});
+```
+
+In the meeting, Ultra HD is used only in one-to-one calls and Full HD for up to two videos at once; the quality steps down automatically on hot or slow devices, on cameras that cannot capture it and on slow connections. The mobile apps receive Full HD but never send it.
 
 ## Usage
 
