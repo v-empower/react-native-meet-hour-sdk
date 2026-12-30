@@ -5,39 +5,39 @@ Meet Hour Example project for React Native with APIs
 [Meet Hour - HD Quality free video conference solution](https://meethour.io)
 Meet Hour offers HD video conference solution with End to End Encrypted and many other features such as lobby mode, Donor box & Click&Pledge Connect for fundraising, Video call recording, Youtube Live Stream etc.
 
-### NPM package (latest version: 3.1.0)
+### Install
 
+NPM package: https://www.npmjs.com/package/react-native-meet-hour-sdk
+
+Version 3.1.0 (with `MeetHourClient`) is on the `master` branch. Until it is published on npm, install it from GitHub:
+
+```bash
+npm install github:v-empower/react-native-meet-hour-sdk#master
 ```
-https://www.npmjs.com/package/react-native-meet-hour-sdk
 
-```
+Once 3.1.0 is on npm, use `npm install react-native-meet-hour-sdk@^3.1.0`. Then install the peer dependencies in
+`package.json` (`peerDependencies`) and run `cd ios && pod install`.
 
-Example Project is here - https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/ReactNative
+### Example project
 
-### Steps to Use Meet Hour React Native SDK Example
+https://github.com/v-empower/MeetHour-Web-MobileSDKs/tree/master/Mobile/ReactNative
 
-1. Go to meethour.io and signup for Developer or Higher plan. The free trial is 2 days without a card, or 5 days if you add a card.
-2. Go to the dashboard and then click on developers menu.
-3. Copy your Client ID, Client Secret and Api Key. After copying, paste each copied text to the respective constant in the source code src/constants/index.js
-4. On Home page Click on Get Access Token
-5. Then Try Schedule a Meeting & Join Meeting.
+1. Sign up at meethour.io for the Developer plan or higher. The free trial is 2 days without a card, or 5 days if you
+   add a card.
+2. In the dashboard, open Developers and copy your Client ID, Client Secret and API key into a token backend, for
+   example the Node.js example (`Web/Javascript/NodeJS`, its `.env`). The app itself holds no secret.
+3. Run the app, open Settings, enter the token backend URL (for example `http://localhost:3000/api` on the iOS
+   simulator, `http://10.0.2.2:3000/api` on the Android emulator) and tap Save & connect.
+4. Schedule a meeting, then join it.
 
-## Run Program
-
-```
+```bash
 cd Mobile/ReactNative/MeetHourSDKTest
-
 npm install
-
-npm start
-
-npm run android
-
-npm run ios
-
+cd ios && pod install && cd ..
+npm run android   # or: npm run ios
 ```
 
-![](screenshot.png)
+![Meet Hour React Native example](https://raw.githubusercontent.com/v-empower/react-native-meet-hour-sdk/master/screenshot.png)
 
 
 ## Requirements
