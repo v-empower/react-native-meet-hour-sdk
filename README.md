@@ -42,7 +42,17 @@ npm run ios
 
 ## Requirements
 
-- The conference view needs the React Native versions supported by the native Meet Hour SDKs (Android `meet-hour-sdk`, iOS `MeetHourSDK`); they're unchanged in this release. The REST client is plain TypeScript with no native code, so it works wherever the SDK runs. Development and CI use the latest React Native (0.89) and React (19.3).
+- React Native 0.84, 0.85 or 0.86 with the New Architecture, bare or Expo (SDK 56 is React Native 0.85, SDK 57 is 0.86).
+  The meeting runs on your app's React Native: the Meet Hour SDK leaves React Native and the modules listed as
+  `peerDependencies` to your app, on iOS and Android, so their native code is always built for your React Native.
+- Install the `peerDependencies` at exactly the versions listed in `package.json`
+  (`npm install react-native-reanimated@4.3.0 ...`, or `npx expo install` and then pin those versions). The meeting's
+  JavaScript is bundled with those versions, and some of them (Reanimated, Worklets) refuse to start when the native
+  half is a different version. On Android they are autolinked like any other module: don't turn autolinking off for
+  them (`react-native.config.js`) and don't exclude them from the SDK.
+- iOS 15.1, Android `minSdkVersion` 24.
+- The REST client is plain TypeScript with no native code, so it works wherever the SDK runs. Development and CI use
+  the latest React Native (0.89) and React (19.3).
 - Node 22 or newer to build.
 
 ## Conference view
@@ -171,7 +181,7 @@ For more information check [Create Objective-C bridging header file](https://dev
 
 2.) No `AppDelegate` changes are needed for mode 1: `launchMeetHourView` presents the meeting from the top-most view controller, so a tab bar, a plain view controller or an open modal as the root all work. (Earlier versions asked you to wrap the root in a `UINavigationController`; you can remove that.)
 
-3.) Add the camera, microphone and calendar permissions (and the keys below) to your `Info.plist`
+3.) Add the camera, microphone and calendar permissions to your `Info.plist`
 
 ```xml
 <key>NSCameraUsageDescription</key>
@@ -180,208 +190,12 @@ For more information check [Create Objective-C bridging header file](https://dev
 <string>Microphone Permission</string>
 <key>NSCalendarUsageDescription</key>
 <string>Calendar Permission</string>
-<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
-	<key>SKAdNetworkItems</key>
-	<array>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>cstr6suwn9.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>4fzdc2evr5.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>2fnua5tdw4.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>ydx93a7ass.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>p78axxw29g.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>v72qych5uu.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>ludvb6z3bs.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>cp8zw746q7.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>3sh42y64q3.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>c6k4g5qg8m.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>s39g8k73mm.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>3qy4746246.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>f38h382jlk.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>hs6bdukanm.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>mlmmfzh3r3.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>v4nxqhlyqp.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>wzmmz9fp6w.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>su67r6k2v3.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>yclnxrl5pm.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>t38b2kh725.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>7ug5zh24hu.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>gta9lk7p23.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>vutu7akeur.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>y5ghdn5j9k.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>v9wttpbfk9.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>n38lu8286q.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>47vhws6wlr.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>kbd757ywx3.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>9t245vhmpl.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>a2p9lx4jpn.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>22mmun2rn5.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>44jx6755aq.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>k674qkevps.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>4468km3ulz.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>2u9pt9hc89.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>8s468mfl3y.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>klf5c3l5u5.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>ppxm28t8ap.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>kbmxgpxpgc.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>uw77j35x4d.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>578prtvx9j.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>4dzt52r2t5.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>tl55sbb4fm.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>c3frkrj4fj.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>e5fvkxwrpn.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>8c4e2ghe7u.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>3rd42ekr43.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>97r2b46745.skadnetwork</string>
-	</dict>
-	<dict>
-		<key>SKAdNetworkIdentifier</key>
-		<string>3qcr597p9d.skadnetwork</string>
-	</dict>
-	</array>
 ```
+
+No Google Mobile Ads keys are needed. Up to 3.0.47 (Meet Hour iOS SDK 5.0.31) the SDK linked Google Mobile Ads and
+stopped the app at launch unless `Info.plist` had a `GADApplicationIdentifier`; from 3.1.0 (iOS SDK 5.0.32) it doesn't,
+so remove `GADApplicationIdentifier` and `SKAdNetworkItems` if you only added them for Meet Hour (keep them if your app
+shows AdMob ads itself).
 
 4.) Set the iOS deployment target in your Podfile (`platform :ios, '15.1'`) and in Xcode to `15.1` or above (the Meet Hour iOS framework needs iOS 15.1).
 
@@ -407,7 +221,14 @@ dependencyResolutionManagement {
 }
 ```
 
-The SDK pulls in `go.meethour.io.react:meet-hour-sdk:5.0.27` from that repository. No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+The SDK pulls in `go.meethour.io.react:meet-hour-sdk-react-native:5.0.32` from that repository: the Meet Hour Android
+SDK without the modules your app provides itself (the `peerDependencies`), which React Native autolinks from your
+`node_modules`. No `bundleAssetName` / `getBundleAssetName` changes are needed: keep React Native's defaults.
+
+Coming from 3.0.x: the old dependency (`go.meethour.io.react:meet-hour-sdk`) brought its own builds of those modules, so
+apps turned their autolinking off on Android (`platforms: { android: null }` in `react-native.config.js`) or excluded
+them from the SDK, and listed `pickFirst` rules for `libreact_codegen_*.so`. Remove all of that: those builds are gone,
+and they are what kept the meeting from opening on any React Native but 0.84.1.
 
 2.) In the `<application>` section of `android/app/src/main/AndroidManifest.xml`, add (ONLY required for mode 1. If you're using mode 2, skip this step)
 
@@ -501,28 +322,16 @@ buildscript {
 
 ### Troubleshooting
 
-If your having problems with `duplicate_classes` errors, try exclude them from the react-native-meet-hour-sdk project implementation with the following code:
+**Duplicate classes or `2 files found with path 'lib/arm64-v8a/libreact_codegen_….so'` on Android:** something still
+brings a second copy of a peer module. From 3.1.0 the SDK doesn't, so remove any `exclude group: 'com.facebook.react'`,
+`pickFirst` rules and `platforms: { android: null }` overrides you added for Meet Hour (see [Android install](#android-install)).
 
-```groovy
-implementation(project(':react-native-meet-hour-sdk')) {
-  
-      // Un-comment below if using hermes
-//    exclude group: 'com.facebook',module:'hermes'
+**`NoSuchFieldError: ... cameraEnumerator` when a meeting opens on Android:** that was Android SDK 5.0.27 (used by
+react-native-meet-hour-sdk 3.0.47), published against a WebRTC build without those fields. Use 3.1.0, and drop any
+`resolutionStrategy.force "go.meethour.io.react:meet-hour-sdk:5.0.25"` workaround.
 
-      // Un-comment any packages below that you have added to your project to prevent `duplicate_classes` errors
-//     exclude group: 'com.facebook.react',module:'react-native-locale-detector'
-//     exclude group: 'com.facebook.react',module:'react-native-vector-icons'
-//     exclude group: 'com.facebook.react',module:'react-native-async-storage'
-//     exclude group: 'com.facebook.react',module:'react-native-community_netinfo'
-//     exclude group: 'com.facebook.react',module:'react-native-svg'
-//     exclude group: 'com.facebook.react', module:'react-native-gesture-handler'
-//     exclude group: 'com.facebook.react',module:'react-native-fetch-blob'
-//     exclude group: 'com.facebook.react',module:'react-native-webview'
-//     exclude group: 'com.facebook.react',module:'react-native-linear-gradient'
-//     exclude group: 'com.facebook.react',module:'react-native-sound'
-//     exclude group: 'com.facebook.react',module:'react-native-add-calendar-event'
-}
-```
+**iOS app stops at launch with `Symbol not found: __ZN8facebook5react12EventEmitter…` in MeetHourSDK:** that was iOS
+SDK 5.0.31 and older on React Native 0.85 or newer. Use 3.1.0.
 
 If you are having problems -> Suggestion: add 'tools:replace="android:exported"' to <provider> element at AndroidManifest.xml to override.
 
