@@ -71,7 +71,6 @@
     "@react-native-google-signin/google-signin": "16.1.4",
     "react": "*",
     "react-native": "*",
-    "react-native-add-calendar-event": "5.0.0",
     "react-native-device-info": "15.0.2",
     "react-native-gesture-handler": "2.31.0",
     "react-native-image-picker": "8.2.1",

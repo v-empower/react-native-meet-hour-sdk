@@ -50,6 +50,9 @@ npm run ios
   JavaScript is bundled with those versions, and some of them (Reanimated, Worklets) refuse to start when the native
   half is a different version. On Android they are autolinked like any other module: don't turn autolinking off for
   them (`react-native.config.js`) and don't exclude them from the SDK.
+- `react-native-add-calendar-event` is not a peer any more (from 3.1.0): the SDK brings it. If your app uses it itself,
+  keep it and add `exclude group: 'com.facebook.react', module: 'react-native-add-calendar-event'` to
+  `implementation project(':react-native-meet-hour-sdk')` in `android/app/build.gradle`.
 - iOS 15.1, Android `minSdkVersion` 24.
 - The REST client is plain TypeScript with no native code, so it works wherever the SDK runs. Development and CI use
   the latest React Native (0.89) and React (19.3).

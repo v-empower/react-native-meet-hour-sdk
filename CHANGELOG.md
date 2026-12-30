@@ -51,3 +51,7 @@
   SDK, `pickFirst` rules for `libreact_codegen_*.so`, and any `resolutionStrategy.force` of `meet-hour-sdk`.
 - iOS: remove `GADApplicationIdentifier` / `SKAdNetworkItems` from `Info.plist` unless your app uses AdMob itself.
 - Install the `peerDependencies` at exactly the listed versions.
+- `react-native-add-calendar-event` is no longer a peer dependency: the SDK brings its own copy (its Android build script
+  calls `jcenter()`, which Gradle 9 removed). Uninstall it unless your app uses it itself; if it does, keep it and leave
+  the SDK's Android copy out with `exclude group: 'com.facebook.react', module: 'react-native-add-calendar-event'` on
+  `implementation project(':react-native-meet-hour-sdk')`.
