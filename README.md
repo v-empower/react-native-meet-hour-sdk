@@ -42,7 +42,8 @@ npm run ios
 
 ## Requirements
 
-- React Native 0.84, 0.85 or 0.86 with the New Architecture, bare or Expo (SDK 56 is React Native 0.85, SDK 57 is 0.86).
+- React Native 0.84 or 0.85 with the New Architecture, bare or Expo (Expo SDK 56 is React Native 0.85). Not 0.86 yet
+  (Expo SDK 57): the pinned `react-native-reanimated` 4.3 and `react-native-worklets` 0.8 support React Native up to 0.85.
   The meeting runs on your app's React Native: the Meet Hour SDK leaves React Native and the modules listed as
   `peerDependencies` to your app, on iOS and Android, so their native code is always built for your React Native.
 - Install the `peerDependencies` at exactly the versions listed in `package.json`

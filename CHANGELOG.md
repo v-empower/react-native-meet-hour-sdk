@@ -30,7 +30,7 @@
 ### Fixed
 - Feature flags keep their type: `{ resolution: 720 }` is passed as a number. Android read every flag as a boolean and
   threw on anything else.
-- The meeting opens on React Native 0.85 and 0.86 (Expo SDK 56 and 57), not only 0.84.1. iOS: MeetHourSDK.framework
+- The meeting opens on React Native 0.85 (Expo SDK 56), not only 0.84.1. iOS: MeetHourSDK.framework
   5.0.31 stopped at launch on 0.85+ (`Symbol not found: facebook::react::EventEmitter::EventEmitter(...)`); those
   symbols came from Google Mobile Ads' views, which 5.0.32 no longer contains. Android: the SDK brought its own builds
   of react-native-screens, -svg, -safe-area-context and the other peer modules, whose native code needed 0.84.1;
