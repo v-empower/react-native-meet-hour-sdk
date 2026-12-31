@@ -64,5 +64,5 @@
 - Install the `peerDependencies` at exactly the listed versions.
 - `react-native-add-calendar-event` is no longer a peer dependency: the SDK brings its own copy (its Android build script
   calls `jcenter()`, which Gradle 9 removed). Uninstall it unless your app uses it itself; if it does, keep it and leave
-  the SDK's Android copy out with `exclude group: 'com.facebook.react', module: 'react-native-add-calendar-event'` on
-  `implementation project(':react-native-meet-hour-sdk')`.
+  the SDK's Android copy out with `configurations.configureEach { exclude group: 'com.facebook.react', module:
+  'react-native-add-calendar-event' }` in `android/app/build.gradle` (see the README).
