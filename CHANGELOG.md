@@ -35,6 +35,10 @@
   symbols came from Google Mobile Ads' views, which 5.0.32 no longer contains. Android: the SDK brought its own builds
   of react-native-screens, -svg, -safe-area-context and the other peer modules, whose native code needed 0.84.1;
   `meet-hour-sdk-react-native` leaves them to your app, which autolinks its own.
+- The meeting uses your app's builds of the peer modules on both platforms: on Android its React instance registers
+  your app's autolinked packages (without them Reanimated/Worklets reported "Native part of Worklets doesn't seem to
+  be initialized"), and on iOS it registers your app's generated Fabric components (the SDK's own list named
+  component classes that newer react-native-screens versions don't have).
 - Android: opening a meeting no longer crashes with `NoSuchFieldError: ... WebRTCModuleOptions.cameraEnumerator`. The
   Android SDK 5.0.27 that 3.0.47 used was published against the WebRTC build of 5.0.25, which lacks the fields 5.0.27
   sets; 5.0.32 is published with its own.
