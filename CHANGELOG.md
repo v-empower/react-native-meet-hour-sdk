@@ -5,6 +5,9 @@
 ### Added
 - Native SDKs 5.0.32: iOS `MeetHourSDK/ReactNative` 5.0.32 (CocoaPods), Android
   `go.meethour.io.react:meet-hour-sdk-react-native` 5.0.32, a new artifact for React Native apps.
+- Conference options `configOverrides` (sent like `#config.KEY=value`, through the meeting's config whitelist),
+  `toolbarButtons`, `interfaceConfigOverrides`, `welcomePageEnabled`, `colorScheme`, and on iOS `callHandle` / `callUUID`.
+  Android and iOS, `MeetHour.launch()` and `<MeetHourView>`.
 - `MeetHourClient`: all 114 public endpoints of the Meet Hour API v1.2, grouped as `auth`, `account`, `contacts`, `hosts`, `meetings`, `recordings`, `storage`, `analytics`, `notifications`, `subscriptions`, `webinars` and `utility`, and also available directly on the client. It's the same client as the React web SDK 2.1. New endpoints include hosts, groups and bulk contacts, cancel meeting and recurring occurrences, add participants, transcriptions, analytics (v1.2 and v1.3), usage analytics, meeting feedback, notification centre, subscription management and webinars.
 - Webinar registration (portal PR #1576): `viewRegistration`, `updateRegistration`, `uploadRegistrationMedia`, `viewRegistrant`, `deleteRegistrants`, `resendRegistrantEmail`, `importRegistrants`, `exportRegistrants` (returns the CSV as a string) and `listWebinarPayments`; `scheduleWebinar` takes `registration` and `notify`. Typed settings: `WebinarRegistrationSettings`, `WebinarRegistrationQuestion`, `WebinarLanding`, `WebinarPrice` (major units), `WebinarReminderOffset`, `WebinarRegistrantInput`.
 - Webinar participants (`listParticipants`, `addParticipant`, `updateParticipant`, `removeParticipant`, portal PR #1581).
@@ -23,10 +26,6 @@
 - `package-lock.json` is the lock file, and the stale `yarn.lock` is removed.
 - The 3.0 static `ApiServices` throws `MeetHourApiError` (with `data`, the API's JSON body, and `endpoint`) instead of logging the error and resolving with `undefined`; requests use `https://api.meethour.io` and `completedMeetings` calls `meeting/completedmeetings`. Callers that checked for `undefined` need a `try/catch`.
 - Podspec minimum iOS version 15.1 (the Meet Hour iOS framework needs it).
-
-- Conference options `configOverrides` (sent like `#config.KEY=value`, through the meeting's config whitelist),
-  `toolbarButtons`, `interfaceConfigOverrides`, `welcomePageEnabled`, `colorScheme`, and on iOS `callHandle` / `callUUID`.
-  Android and iOS, `MeetHour.launch()` and `<MeetHourView>`.
 
 ### Fixed
 - Feature flags keep their type: `{ resolution: 720 }` is passed as a number. Android read every flag as a boolean and
