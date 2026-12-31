@@ -331,9 +331,12 @@ buildscript {
 
 ### Troubleshooting
 
-**Duplicate classes or `2 files found with path 'lib/arm64-v8a/libreact_codegen_….so'` on Android:** something still
-brings a second copy of a peer module. From 3.1.0 the SDK doesn't, so remove any `exclude group: 'com.facebook.react'`,
-`pickFirst` rules and `platforms: { android: null }` overrides you added for Meet Hour (see [Android install](#android-install)).
+**Duplicate classes or `2 files found with path 'lib/arm64-v8a/libreact_codegen_….so'` on Android:** two copies of
+one module. From 3.1.0 the SDK no longer brings the `peerDependencies`, so remove the `exclude` rules on the SDK,
+`pickFirst` rules and `platforms: { android: null }` overrides you added for 3.0.x (see [Android install](#android-install)).
+The SDK does still bring `react-native-add-calendar-event` and `react-native-linear-gradient`: if the duplicate is one
+of those, your app links it too, so leave out the SDK's copy with the `configurations.configureEach { exclude ... }`
+rule shown under [Requirements](#requirements).
 
 **`NoSuchFieldError: ... cameraEnumerator` when a meeting opens on Android:** that was Android SDK 5.0.27 (used by
 react-native-meet-hour-sdk 3.0.47), published against a WebRTC build without those fields. Use 3.1.0, and drop any
